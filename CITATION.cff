@@ -12,7 +12,7 @@ authors:
   - family-names: "Leroy"
     given-names: "Luc"
 license: MIT
-version: "0.3.0"
+version: "0.3.1"
 keywords:
   - physical AI
   - world model
