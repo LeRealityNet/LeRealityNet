@@ -20,7 +20,7 @@ evaluation). Arms, from the smallest adaptable part to the largest:
 6. data anchor: E1's anchored arm (re-used);
 7. free: all weights from the twin, no anchor (lr 3e-4).
 
-Decision rule (experiments/plan.md, set before the runs): the smallest arm that beats the frozen
+Decision rule (private research archive, set before the runs): the smallest arm that beats the frozen
 model on the same system (paired interval below zero) and is not worse on new systems (paired
 interval not above zero). Prediction: small and structured; the free arm the worst on transfer.
 """

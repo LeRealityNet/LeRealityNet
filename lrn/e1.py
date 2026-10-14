@@ -21,7 +21,7 @@ held-out trajectories of the training sessions ("same system") and 4 sessions ne
 system"). The score is the deployment's: the loop at 30 fps on noisy observations, the noise scale
 tuned on held-out observations, the 0.5 s forecast compared with the true position.
 
-Decision rules, fixed before the runs (experiments/plan.md, E1):
+Decision rules, fixed before the runs (private research archive, E1):
 - at strength 0, A is at least as good as B;
 - A's error grows faster with strength than B's, and B beats A somewhere in 0 < strength <= 1.5
   (the crossover); if it never does, the claim is not supported in this form;

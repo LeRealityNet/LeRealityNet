@@ -330,7 +330,7 @@ point clouds, in a world that rotates, and on real recordings.
   private research archive). Over 25 models, the standard synthetic benchmark ranks
   models only weakly like the real test does (Spearman +0.48); one matched to the deployment's
   objects and sensor ranks them well (+0.83). Training on unlabelled real takes improves the tail
-  but not the median, and transfers worse to another session. A paper proposal is in
+  but not the median, and transfers worse to another session. The pre-registered experiments E1-E5 that followed are in
   private research archive.
 - **Self-supervised training** (`lrn/selfsup.py`, `docs/results_selfsup.md`). Fine-tuned on noisy
   30 fps observations only, a model adapting to a new world matches the gain that ground truth
