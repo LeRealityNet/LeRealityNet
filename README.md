@@ -605,6 +605,23 @@ interventions, collisions, tumbling, track death, more real takes as a test set,
 long-horizon uncertainty. Contributions are welcome:
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Community
+
+Luc Leroy is the sole author and maintainer. He began the project at Noldor
+and continued it at Movendi. External contributions are planned; see
+[CONTRIBUTING.md](CONTRIBUTING.md) for the proposed contribution process,
+[GOVERNANCE.md](GOVERNANCE.md) for how decisions are made and how to become a maintainer, and the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Data
+
+Everything simulated is reproducible from this repository: the simulator, the benchmarks, the seeds
+and the checkpoints (all trained in simulation only). The real recordings (multi-camera conveyor
+takes) belong to Movendi and are not distributed here; their format is documented in
+[docs/data_format.md](docs/data_format.md), so the real-take harnesses run on any recordings in that
+format, and the results on Movendi's takes are reported in `docs/` as measured.
+
+
 ## Citing
 
 If LeRealityNet is useful in your work, please cite it. GitHub's "Cite this repository" button uses
