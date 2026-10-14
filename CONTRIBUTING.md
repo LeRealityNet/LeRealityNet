@@ -4,6 +4,10 @@ LeRealityNet is meant to be small enough to read in an afternoon (sorry - not a 
 that keep it that way are very welcome: new predictors, new benchmark tasks, better baselines,
 bug reports, clearer docs.
 
+Luc Leroy is the sole author and maintainer. He began the project at Noldor
+and continued it at Movendi. External contributions are planned; the proposed process is in
+[GOVERNANCE.md](GOVERNANCE.md). Everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Setup
 
 ```bash
@@ -26,6 +30,26 @@ ruff check lrn tests examples scripts
   metrics) needs a new benchmark version in `docs/benchmark.md` and a note in the pull request.
 - **Tests.** A bug fix comes with a regression test. `tests/` has examples: the belt-end teleport,
   and the frozen sigma head.
+
+## Signing off your commits (DCO)
+
+Every commit must carry a `Signed-off-by:` line, certifying the
+[Developer Certificate of Origin](https://developercertificate.org/): that you wrote the change, or
+otherwise have the right to submit it under the project's licence. Add it with:
+
+```bash
+git commit -s -m "..."
+git rebase --signoff main       # to sign off commits you already made
+```
+
+A check on every pull request fails if a commit is not signed off. There is no separate contributor
+agreement: you keep the copyright on your contributions.
+
+## Pull requests
+
+Open an issue first for anything larger than a fix, so the approach can be agreed before the work.
+A maintainer reviews every pull request; changes that move a benchmark number need two (see
+GOVERNANCE.md).
 
 ## Submitting a result
 
