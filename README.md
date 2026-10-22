@@ -296,6 +296,7 @@ Requires Python 3.12 or newer (macOS ships 3.9: use `python3.12`, or [uv](https:
 python3.12 -m venv .venv && source .venv/bin/activate     # or: uv venv -p 3.12 && source .venv/bin/activate
 pip install -e ".[test,viz]"          # numpy + torch; viz adds the Rerun viewer
 pytest -q                             # the test suite, about a minute
+python -m lrn                         # every harness, with what it does
 ```
 
 On Linux without a GPU, install the CPU build of torch first (a much smaller download):
