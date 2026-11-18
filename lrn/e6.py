@@ -5,12 +5,12 @@
     python -m lrn.e6 report [--publish]            # the tables and the predictions
     python -m lrn.e6 view PATH/TO/contact-nets     # four test tosses in Rerun -> out/e6_tosses.rrd
 
-The ContactNets tosses (lrn/toss.py) scored the way the pre-registration (plan.md, E6) set: the loop's
-forecast 0.1 s and 0.25 s ahead from every observed step after 10 settling steps, against the tracked
-position; each model's noise scale tuned on the validation tosses; paired bootstrap over test tosses;
-impact windows (a jump in tracked velocity inside the forecast window) apart from the rest. The twins
-(`e6_twin_s*`, `e6_hybrid_s*`, seeds 0 and 1) are trained first with v3's recipe on
-`toss.simulate_tosses` (`twins`; they can run in parallel).
+The ContactNets tosses (lrn/toss.py) scored the way the pre-registration (private research archive,
+E6) set: the loop's forecast 0.1 s and 0.25 s ahead from every observed step after 10 settling steps,
+against the tracked position; each model's noise scale tuned on the validation tosses; paired
+bootstrap over test tosses; impact windows (a jump in tracked velocity inside the forecast window)
+apart from the rest. The twins (`e6_twin_s*`, `e6_hybrid_s*`, seeds 0 and 1) are trained first with
+v3's recipe on `toss.simulate_tosses` (`twins`; they can run in parallel).
 """
 from __future__ import annotations
 
