@@ -1,4 +1,4 @@
-"""Experiment E7 (private research archive, plan.md): a twin that tumbles.
+"""Experiment E7 (private research archive): a twin that tumbles.
 
     python -m lrn.e7 data                        # simulate the tumbling tosses once -> out/data/ (~35 min)
     python -m lrn.e7 twins --seed 0              # the tumbling twin, v3's recipe (2-4 h each, no data)

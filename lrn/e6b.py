@@ -1,4 +1,4 @@
-"""Experiment E6b (private research archive, plan.md): how many real tosses the anchored
+"""Experiment E6b (private research archive): how many real tosses the anchored
 fine-tune needs, and what its simulated mix does.
 
     python -m lrn.e6b run PATH/TO/contact-nets     # after lrn.e6 (its twins) -> out/results/e6b.json
