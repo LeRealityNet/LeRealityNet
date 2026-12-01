@@ -13,6 +13,13 @@
   every seed; only one seed ties TeamModel. Table in `docs/results_conveyor_balls_test.md`.
 - **Eggs on the conveyor** (pre-registered): the fitted simulator ties TeamModel's model at 1 s (3.64
   against 4.13 cm, interval [-1.07, +0.02]) and halves its error at 3 s (6.10 against 11.58).
+- **v5s, the conveyor model** (`lrn.residual`, `checkpoints/v5/`; pre-registered in `private research archive`).
+  The fitted sphere physics in torch, a residual acceleration of TeamModel's form and a correction of
+  the start state, trained end to end on the team's Sept 2 release. On its test split (balls, ADE at
+  1 / 3 s): TeamModel 2.50 / 8.11 cm, v5s 2.24-2.25 / 5.26-5.44, intervals below zero every seed. Eggs:
+  4.00-4.02 / 8.69-8.74 against 5.17 / 16.27. v4wide (v4 on the release's rails) ties TeamModel at 1 s;
+  a per-window belt speed does not help (dropped).
+- **`rig_physics_obs`**: the fitted simulator started at the observation, not snapped onto the belt.
 - **Falls, not bounces** (open problem 3). In world v1, 83 % of the gate's "bounce" windows are bodies
   falling off the belt end; their error is the unknown gravity.
 - **Identify-and-keep gravity: a negative result** (`lrn.identify`, pre-registered in
