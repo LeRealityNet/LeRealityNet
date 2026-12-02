@@ -1,4 +1,4 @@
-"""Experiment E7b (private research archive, plan.md): E7's tumbling twin with a stable recipe.
+"""Experiment E7b (private research archive): E7's tumbling twin with a stable recipe.
 
     python -m lrn.e7b twins --seed 0             # the stable tumbling twin (3-4 h each, no real data)
     python -m lrn.e7b run PATH/TO/contact-nets   # the twins scored, anchored fine-tunes -> out/results/
