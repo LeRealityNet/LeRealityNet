@@ -1,4 +1,4 @@
-"""Experiment E8 (private research archive, plan.md): the impacts, with the orientation observed.
+"""Experiment E8 (private research archive): the impacts, with the orientation observed.
 
     python -m lrn.e8 diag PATH/TO/contact-nets [--part train|val] [--quick]   # the diagnostic (no test)
     python -m lrn.e8 twins --seed 0             # the oriented tumbling twin (about 2 h each, no real data)
