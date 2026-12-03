@@ -91,7 +91,7 @@ The simulator's rig, fitted on the training day: mu 0.274, rolling resistance 0.
 
 ## Predictions (private research archive, set before the test day was scored)
 
-- 1 the fitted simulator beats TeamModel's model at 1 s and 3 s: **fails**
-- 2 v4 beats TeamModel's model at 1 s and 3 s (every seed): **fails**
+- 1 the fitted simulator beats the team's model at 1 s and 3 s: **fails**
+- 2 v4 beats the team's model at 1 s and 3 s (every seed): **fails**
 - 3 v4 within 5 % of the fitted simulator at 1 s (every seed): **fails**
 - 4 v4 anchored beats v4 at 1 s (every seed): **holds**

@@ -565,6 +565,6 @@
   "rail": -0.006767867186074921
  },
  "verdicts": {
-  "1 the fitted simulator beats TeamModel's model at 1 s and 3 s": false
+  "1 the fitted simulator beats the team's model at 1 s and 3 s": false
  }
 }

@@ -1261,8 +1261,8 @@
   "rail": 0.0037997516884357477
  },
  "verdicts": {
-  "1 the fitted simulator beats TeamModel's model at 1 s and 3 s": false,
-  "2 v4 beats TeamModel's model at 1 s and 3 s (every seed)": false,
+  "1 the fitted simulator beats the team's model at 1 s and 3 s": false,
+  "2 v4 beats the team's model at 1 s and 3 s (every seed)": false,
   "3 v4 within 5 % of the fitted simulator at 1 s (every seed)": false,
   "4 v4 anchored beats v4 at 1 s (every seed)": true
  }

@@ -157,13 +157,13 @@ The simulator's rig, fitted on the training day: mu 0.157, rolling resistance 0.
 
 ## Predictions (private research archive, set before the test day was scored)
 
-- 5 v4wide anchored beats TeamModel's model at 1 s (every seed): **fails**
-- 6 v4wide anchored within 10 % of TeamModel's model at 3 s or better (every seed): **holds**
-- 7 TeamModel's model beats the fitted simulator at 1 s: **holds**
-- 8 v5 beats TeamModel's model at 1 s (every seed): **fails**
-- 9 v5 beats TeamModel's model at 3 s (every seed): **holds**
-- 13 v5s beats TeamModel's model at 1 s (every seed): **holds**
-- 14 v5s beats TeamModel's model at 3 s (every seed): **holds**
+- 5 v4wide anchored beats the team's model at 1 s (every seed): **fails**
+- 6 v4wide anchored within 10 % of the team's model at 3 s or better (every seed): **holds**
+- 7 The team's model beats the fitted simulator at 1 s: **holds**
+- 8 v5 beats the team's model at 1 s (every seed): **fails**
+- 9 v5 beats the team's model at 3 s (every seed): **holds**
+- 13 v5s beats the team's model at 1 s (every seed): **holds**
+- 14 v5s beats the team's model at 3 s (every seed): **holds**
 - 10 v5 beats the fitted simulator (observed start) at 1 s (every seed): **holds**
 - 11 v5 beats v5_fixedbelt at 1 s on the moving belt (every seed): **fails**
 - 15 v5s beats v5 at 1 s (every seed): **fails**

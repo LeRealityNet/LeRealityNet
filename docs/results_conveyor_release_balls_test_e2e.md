@@ -79,9 +79,9 @@ The simulator's rig, fitted on the training day: mu 0.157, rolling resistance 0.
 
 ## Predictions (private research archive, set before the test day was scored)
 
-- 5 v4wide anchored beats TeamModel's model at 1 s (every seed): **fails**
-- 6 v4wide anchored within 10 % of TeamModel's model at 3 s or better (every seed): **holds**
-- 7 TeamModel's model beats the fitted simulator at 1 s: **holds**
+- 5 v4wide anchored beats the team's model at 1 s (every seed): **fails**
+- 6 v4wide anchored within 10 % of the team's model at 3 s or better (every seed): **holds**
+- 7 The team's model beats the fitted simulator at 1 s: **holds**
 - 20 v4wide_e2e beats v4wide anchored at 1 s (every seed): **fails**
-- 21 v4wide_e2e beats TeamModel's model at 1 s (every seed): **fails**
-- 22 v4wide_e2e beats TeamModel's model at 3 s (every seed): **fails**
+- 21 v4wide_e2e beats the team's model at 1 s (every seed): **fails**
+- 22 v4wide_e2e beats the team's model at 3 s (every seed): **fails**
