@@ -12,6 +12,7 @@ authors:
   - family-names: "Leroy"
     given-names: "Luc"
 license: Apache-2.0
+repository-code: "https://github.com/LeRealityNet/LeRealityNet"
 version: "0.5.0"
 keywords:
   - physical AI

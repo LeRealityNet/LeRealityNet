@@ -337,7 +337,7 @@ def evaluate(take: Take, meas: dict, x_end: float, shape: float = 0.0, extra: li
 def write_take(path: str | Path, frames: list[TakeFrame], cam_positions: np.ndarray,
                fps: float = 60.0, belt: dict | None = None) -> Path:
     """Write frames as a movendi-cloudtake-1 take (used by the tests, and to export simulated scenes
-    in the partners' format). Positions are in the belt frame; cameras are given by their position
+    in the documented format). Positions are in the belt frame; cameras are given by their position
     only (identity rotation)."""
     path = Path(path)
     (path / "clouds").mkdir(parents=True, exist_ok=True)

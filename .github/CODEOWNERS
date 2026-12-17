@@ -1,2 +1,2 @@
-# Owner rules are not configured yet.
-# Add the verified maintainer handle before publication.
+# Luc Leroy, sole current maintainer. See MAINTAINERS.md and GOVERNANCE.md.
+* @leroyluc

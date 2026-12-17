@@ -7,12 +7,12 @@ start position by up to +-1 cm and the velocity by up to +-0.3 m/s; the loop the
 the benchmark runs it. The head is trained end to end through that rollout on the release's training
 split, loss 0.5 (ADE 1 s + ADE 3 s) per window, the best epoch on the release's validation split.
 
-v4wide_e2e / v4_e2e (private research archive, "v4wide fine-tuned end to end"): no head; every weight of v4wide
-anchored (the release) or v4 anchored (our rig) trained on the same loss through the same rollout, the
-anchor states rebuilt with the current weights every epoch.
+v4wide_e2e / v4_e2e (private research archive, "v4wide fine-tuned end to end"): no head; every weight
+of v4wide anchored (the release) or v4 anchored (our rig) trained on the same loss through the same
+rollout, the anchor states rebuilt with the current weights every epoch.
 
-    python -m lrn.start train --seed 0        # head on v4wide_anchored_s0 -> out/models/v4wide_start_s0.pt
-    python -m lrn.start e2e --seed 0 [--source ours]   # -> out/models/v4wide_e2e_s0.pt (v4_e2e_s0.pt)
+    python -m lrn.start train --seed 0 --release-data PATH/TO/release.npz
+    python -m lrn.start e2e --seed 0 --release-data PATH/TO/release.npz
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ import argparse
 import json
 import math
 import time
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -159,9 +160,10 @@ def base_loop(seed: int, train: list[C.Track], base: str = "v4wide_anchored",
     return lp, {"q_scale": float(lp.noise.split()[1]), "phys": phys, "q_scores": scores}
 
 
-def release_tracks(split: str, source: str = "release") -> tuple[list[C.Track], list[C.Track]]:
+def release_tracks(split: str, source: str = "release",
+                   release_data: Path | None = None) -> tuple[list[C.Track], list[C.Track]]:
     """Balls: the training split's tracks and those of `split`, built as the benchmark builds them."""
-    ld = C.load_release if source == "release" else C.load
+    ld = C.dataset_loader(source, release_data)
     tr_takes = ld("balls", "train")
     dz = 0.0 if source == "release" else C.rest_height(tr_takes)
     vb = C.belt_speed(tr_takes)
@@ -182,12 +184,12 @@ def evaluate(head, template, w: dict, batch: int = 256) -> tuple[float, float, f
 
 
 def train(seed: int, epochs: int = 60, patience: int = 12, lr: float = 1e-3, batch: int = 128,
-          threads: int = 4, tag: str | None = None) -> dict:
+          threads: int = 4, tag: str | None = None, release_data: Path | None = None) -> dict:
     torch.set_num_threads(threads)
     torch.manual_seed(seed)
     tag = tag or f"v4wide_start_s{seed}"
     t0 = time.time()
-    train_trs, val_trs = release_tracks("val")
+    train_trs, val_trs = release_tracks("val", release_data=release_data)
     loop, info = base_loop(seed, train_trs)
     wt, wv = windows(loop, train_trs), windows(loop, val_trs)
     template = loop.anchor_states(train_trs[0])
@@ -240,14 +242,15 @@ def train(seed: int, epochs: int = 60, patience: int = 12, lr: float = 1e-3, bat
 
 
 def train_e2e(seed: int, source: str = "release", epochs: int = 60, patience: int = 12, lr: float = 1e-4,
-              batch: int = 128, threads: int = 4, tag: str | None = None) -> dict:
+              batch: int = 128, threads: int = 4, tag: str | None = None,
+              release_data: Path | None = None) -> dict:
     """Every weight of the anchored model trained through the 3 s rollout (no start head)."""
     torch.set_num_threads(threads)
     torch.manual_seed(seed)
     base = "v4wide_anchored" if source == "release" else "v4_anchored"
     tag = tag or f"{'v4wide' if source == 'release' else 'v4'}_e2e_s{seed}"
     t0 = time.time()
-    train_trs, val_trs = release_tracks("val", source)
+    train_trs, val_trs = release_tracks("val", source, release_data)
     loop, info = base_loop(seed, train_trs, base, trainable=True)
     net = loop.pred
     opt = torch.optim.Adam(net.parameters(), lr=lr)
@@ -342,11 +345,18 @@ def main() -> None:
     e.add_argument("--epochs", type=int, default=60)
     e.add_argument("--threads", type=int, default=4)
     e.add_argument("--tag")
+    t.add_argument("--release-data", type=Path, required=True, help="external dataset NPZ")
+    e.add_argument("--release-data", type=Path, help="required for --source release")
     a = ap.parse_args()
+    try:
+        C.dataset_loader(a.source if a.cmd == "e2e" else "release", a.release_data)
+    except ValueError as exc:
+        ap.error(str(exc))
     if a.cmd == "train":
-        train(a.seed, epochs=a.epochs, threads=a.threads, tag=a.tag)
+        train(a.seed, epochs=a.epochs, threads=a.threads, tag=a.tag, release_data=a.release_data)
     elif a.cmd == "e2e":
-        train_e2e(a.seed, a.source, epochs=a.epochs, threads=a.threads, tag=a.tag)
+        train_e2e(a.seed, a.source, epochs=a.epochs, threads=a.threads, tag=a.tag,
+                  release_data=a.release_data)
 
 
 if __name__ == "__main__":

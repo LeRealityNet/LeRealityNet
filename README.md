@@ -20,6 +20,10 @@ lifted by a hand). White: the measured path. Coloured line: the forecast 0.5 s a
 show its error against where the ball is then seen. Note: v3 was trained in simulation only; one noise
 scale was tuned on other real takes.*
 
+**Publication status:** preparation for a public release at
+[LeRealityNet/LeRealityNet](https://github.com/LeRealityNet/LeRealityNet). The repository is initially private;
+public access and contribution setup are pending. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution process.
+
 ## What this is
 
 A **reality model** keeps a persistent estimate of the physical world and runs one loop, every frame:
@@ -56,7 +60,7 @@ documentation is indexed in [docs/README.md](docs/README.md).
 
 ## How it works
 
-LeRealityNet is a small, open testbed for reality models that keep a running estimate of the physical world and forecast it, one frame at a time, in a predict-observe-compare-correct loop. Its task is tracking and forecasting objects on a conveyor (falling, bouncing, rolling, riding the belt and bouncing off guide rails) from noisy 3D positions, either simulated or fused from a four-camera stereo rig at 30 fps. The model is a compact recurrent network, about 45k parameters with a 64-number memory per object, that serves as the process model inside a Kalman filter.
+LeRealityNet is a small, reproducible testbed for reality models that keep a running estimate of the physical world and forecast it, one frame at a time, in a predict-observe-compare-correct loop. Its task is tracking and forecasting objects on a conveyor (falling, bouncing, rolling, riding the belt and bouncing off guide rails) from noisy 3D positions, either simulated or fused from a four-camera stereo rig at 30 fps. The model is a compact recurrent network, about 45k parameters with a 64-number memory per object, that serves as the process model inside a Kalman filter.
 
 The physics is split deliberately. The filter hard-codes the kinematics (position and velocity integrate forward, observations correct them), while the network predicts each step's acceleration and its uncertainty. That means it learns the forces itself: gravity (never given, and randomised in simulation), contact, friction, rolling and rails. A variant reads physical parameters such as belt speed and friction as inputs instead.
 
@@ -189,8 +193,7 @@ represent; the probe measures what it chose to keep.
 
 ### Persistence and predictive attribution hypotheses
 
-LeRealityNet tests two falsifiable hypotheses about persistence and predictive attribution
-.
+LeRealityNet tests two falsifiable hypotheses about persistence and predictive attribution.
 [Full tables](docs/results_hypotheses.md).
 
 **H1: persistence improves prediction when observations are missing.** Same model, same filter,
@@ -285,8 +288,7 @@ is why it is now the default (pre-registered in `private research archive`).
 
 The gravity-given network (`learned_g`, v2.1, 1 seed) is about equal on the all-window medians. It
 is better in bounces (11.9 vs 36-38 mm at 0.5 s), where knowing g exactly still helps.
-private research archive tells how each number was reached, including the mistakes the
-harnesses caught and the ideas that failed.
+The generated benchmark reports are indexed in [docs/README.md](docs/README.md).
 
 ## Beyond box centres: point clouds, rotation, real recordings
 
@@ -307,7 +309,7 @@ point clouds, in a world that rotates, and on real recordings.
   run between guide rails. `lrn/objects.py` adds a kind head (sphere or box, 97.6 % correct) and a
   heading head (2 degrees) to the measurement model (`docs/results_objects.md`).
 - **Real recordings** (`lrn/take.py`, format in [docs/data_format.md](docs/data_format.md)): fused
-  clouds from calibrated stereo cameras, in the recording pipeline's format. The real
+  clouds from calibrated stereo cameras, in the documented `movendi-cloudtake-1` format. The real
   takes here come from a Movendi Reality Engine running Movendi's IRIS software. With no
   ground truth, the loop scores itself against observations it has not seen yet.
 
@@ -348,8 +350,8 @@ point clouds, in a world that rotates, and on real recordings.
 - **An experiment outside the principle: v5** (branch `experiment/v5-physics-residual`). Hand-written
   sphere physics with a few fitted numbers, plus a small learned correction, trained on real conveyor
   tracks. It is not a reality model in our sense (the forces are written, not learned), so it is kept
-  apart, to see what it buys. On a Movendi team's own conveyor benchmark it beats their best model
-  at 1 and 3 s (private research archive, "The team's release: outcome").
+  apart, to see what it buys. On a separate conveyor benchmark maintained by a Movendi team, it beats
+  their reference model at 1 and 3 s (private research archive, "The team's release: outcome").
 
 ```bash
 python -m lrn.cloud --save out/cloud.rrd          # a rendered scene: points by source, truth, detections
@@ -367,10 +369,16 @@ python -m lrn.e6 view PATH/TO/contact-nets        # four test tosses with each m
 
 ## Quickstart
 
-Requires Python 3.12 or newer (macOS ships 3.9: use `python3.12`, or [uv](https://docs.astral.sh/uv/)).
+Requires Python 3.12 or newer (use `python3.12`, or [uv](https://docs.astral.sh/uv/)).
+
+Use a full checkout of this repository and run commands from its root. The bundled checkpoints
+are outside the Python package; a standalone wheel does not include them. This publication
+prepares a GitHub source checkout, with no PyPI release scheduled. Until publication, cloning
+requires repository access; use an existing local checkout if you already have one.
 
 ```bash
-# Run these commands from a local LeRealityNet checkout.
+git clone https://github.com/LeRealityNet/LeRealityNet.git
+cd LeRealityNet
 python3.12 -m venv .venv && source .venv/bin/activate     # or: uv venv -p 3.12 && source .venv/bin/activate
 pip install -e ".[test,viz]"          # numpy + torch; viz adds the Rerun viewer
 pytest -q                             # the test suite, about a minute
@@ -602,25 +610,39 @@ How the model got here, each step measured (private research archive):
 Well-posed research questions, each with the number to beat and the harness that measures it, are
 in private research archive. Planned next: robustness to unexpected
 interventions, collisions, tumbling, track death, more real takes as a test set, and calibrated
-long-horizon uncertainty. Contributions are welcome:
+long-horizon uncertainty. The planned contribution process is described in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Community
+## Authorship and participation
 
-Luc Leroy is the sole author and maintainer. He began the project at Noldor
-and continued it at Movendi. External contributions are planned; see
-[CONTRIBUTING.md](CONTRIBUTING.md) for the proposed contribution process,
-[GOVERNANCE.md](GOVERNANCE.md) for how decisions are made and how to become a maintainer, and the
-[Code of Conduct](CODE_OF_CONDUCT.md).
+LeRealityNet was created by Luc Leroy, its sole author. Early development took place through
+Noldor; the project is now developed and maintained by Luc Leroy at Movendi.
+
+The project home is [LeRealityNet/LeRealityNet](https://github.com/LeRealityNet/LeRealityNet), under its own
+GitHub organization, separate from Movendi's organization.
+Project contact: [luc@movendi.ai](mailto:luc@movendi.ai).
+
+External contributions are planned for the public release. New predictors, benchmark tasks,
+baselines, real-data readers, bug reports and results will be welcome. [CONTRIBUTING.md](CONTRIBUTING.md)
+describes the contribution process, [GOVERNANCE.md](GOVERNANCE.md) the current maintainer role and
+proposed public review process, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) the conduct policy.
+
+## Optional private-data workflows
+
+Simulation needs no external dataset or reference model. Real-data integrations use explicit paths,
+and the external comparator is excluded from the default benchmark. See
+[external data and comparator inputs](docs/private_data.md) for the commands and API.
 
 ## Data
 
 Everything simulated is reproducible from this repository: the simulator, the benchmarks, the seeds
-and the checkpoints (all trained in simulation only). The real recordings (multi-camera conveyor
+and the current release checkpoints (trained in simulation only). Historical v5 checkpoints and
+training logs are also retained; those models were trained on real conveyor data. The two training
+sources are distinct. The real recordings (multi-camera conveyor
 takes) belong to Movendi and are not distributed here; their format is documented in
 [docs/data_format.md](docs/data_format.md), so the real-take harnesses run on any recordings in that
 format, and the results on Movendi's takes are reported in `docs/` as measured.
-
+A sample-data release or privately scored leaderboard has not been committed to.
 
 ## Citing
 

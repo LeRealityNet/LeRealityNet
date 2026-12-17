@@ -1,6 +1,12 @@
 # Shipped checkpoints
 
-Every model here was trained in simulation only, on a laptop CPU. Each process model's `.json` next
+The simulation-only statement below describes the standard release models. The retained v5
+experimental checkpoints and adjacent training logs were trained on real conveyor windows and
+remain in history and on `experiment/v5-physics-residual`. They are not simulation-only models.
+See [external input configuration](../docs/private_data.md) for the explicit dataset path.
+
+
+The standard release models were trained in simulation only, on a laptop CPU. Each process model's `.json` next
 to it holds its settings, training time and validation curve. The harnesses use `v3-actions/` when you
 have no models of your own in `out/models/`.
 

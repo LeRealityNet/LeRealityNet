@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Explicit external inputs:** require caller-supplied dataset and comparator paths;
+  the external comparator is opt-in. See `docs/private_data.md`.
+
+
 - **E8** (pre-registered in `private research archive`; `docs/results_e8.md`): the impacts, with the orientation observed. `lrn/e8.py`: a
   diagnostic (the tumbling simulator from the tracked state, training and validation tosses only), the reference R, and
   the oriented twin and its anchored fine-tune. `toss.tumble` (the tumbling integrator from given states;
@@ -85,10 +89,8 @@
 ## Model v3-actions: package 0.4.0 (19 Nov 2026)
 
 - **Open source** (in preparation): governance (GOVERNANCE.md, MAINTAINERS.md, Code of Conduct,
-  SECURITY.md, CODEOWNERS), contribution by Developer Certificate of Origin with a check on every pull
-  request, issue and pull-request templates; the repository moves to a neutral organisation; the paper
-  moves to its own repository, its pre-registrations stay as `private research archive`; README sections
-  on the community and the data.
+  SECURITY.md, CODEOWNERS), a proposed Developer Certificate of Origin workflow, and issue and
+  pull-request templates. README sections describe participation and data.
 
 - **v3-actions, the new default model** (`checkpoints/v3-actions/`, pre-registered in
   `private research archive`; all three predictions hold on every seed). v3's recipe, trained with half the
@@ -272,7 +274,7 @@ Package 0.3.0 (tagged a few hours earlier the same night) had the guide-rail bug
   `Tracker.reset` starts a track in place. Checkpoints for the point-cloud models are in
   `checkpoints/cloud/`.
 - **`lrn/take.py`: real recordings.** A reader and writer for `movendi-cloudtake-1`, the format
-  documented for the recording pipeline (`docs/data_format.md`). It tracks with delivered labels or
+  documented for the capture pipeline (`docs/data_format.md`). It tracks with delivered labels or
   without them (static-voxel background), at the take's frame rate, and scores the loop without
   ground truth: innovation, forecasts against later observations, and a 0.5 s hide.
   `export_sim` writes simulated scenes in the same format. On the first take, v2.1 loses to

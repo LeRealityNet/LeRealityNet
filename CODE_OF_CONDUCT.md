@@ -9,6 +9,9 @@ Harassment, personal attacks and discriminatory language are not accepted.
 
 ## Reporting
 
-Report unacceptable behaviour to the maintainers at **TODO: conduct contact address**. Reports are
-handled confidentially by maintainers not involved in the incident, following the Covenant's
-enforcement guidelines (correction, warning, temporary ban, permanent ban).
+Report conduct concerns privately to Luc Leroy at [luc@movendi.ai](mailto:luc@movendi.ai).
+Reports will be handled confidentially using the Covenant's enforcement guidelines
+(correction, warning, temporary ban, permanent ban). No guaranteed response time is currently offered.
+
+An independent escalation contact for reports concerning Luc Leroy has not been appointed.
+This limitation must be resolved before opening public participation.

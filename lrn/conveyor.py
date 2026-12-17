@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import pickle
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -84,22 +85,41 @@ def cache(root: Path) -> list[RigTake]:
     return out
 
 
-RELEASE_NPZ = None  # supply the external dataset explicitly
-RELEASE_RAILS = (-0.138, 0.140)    # m: the rail planes of the Sept 2 rig (v6's, as the external model's benchmark uses)
+RELEASE_RAILS = (-0.138, 0.140)    # m: reference rail planes of the Sept 2 rig
 RELEASE_SPLIT = {"train": "train", "val": "validation", "test": "test"}
 # m: each object's fitted radius (v6's ball_params; the eggs' mean semi-axis), as the team converts
 # with; the team's benchmark uses a per-clip sphere fit from annotations this copy does not hold
 RELEASE_RADIUS = {0: 0.0352, 1: 0.0352, 2: 0.0354}
 
 
-def load_release(obj: str | None = None, split: str | None = None, path: Path | None = RELEASE_NPZ) -> list[RigTake]:
+def require_file(path: Path | None, option: str) -> Path:
+    """Resolve an explicitly supplied input; never search a private directory."""
+    if path is None:
+        raise ValueError(f"{option} is required for this external input.")
+    path = Path(path).expanduser()
+    if not path.is_file():
+        raise ValueError(f"{option}: file not found: {path}")
+    return path
+
+
+def dataset_loader(source: str, release_data: Path | None = None):
+    """The external release is optional and requires its path on every invocation."""
+    if source == "release":
+        return partial(load_release, path=require_file(release_data, "--release-data"))
+    if source != "ours":
+        raise ValueError(f"Unknown data source: {source}")
+    if release_data is not None:
+        raise ValueError("--release-data requires --source release.")
+    return load
+
+
+def load_release(obj: str | None = None, split: str | None = None, path: Path | None = None) -> list[RigTake]:
     """The team's Sept 2 causal release (sphere-fit centres, ~30 Hz, the release's own split), one
     RigTake per segment, in our rig frame: y re-centred between the rail planes, z = 0 on the belt.
     The radius is the object's fitted one (RELEASE_RADIUS). The belt state is the
     release's code."""
-    if path is None:
-        raise ValueError("Supply an explicit external dataset path.")
-    z = np.load(path)
+    path = require_file(path, "--release-data")
+    z = np.load(path, allow_pickle=False)
     lo, hi = RELEASE_RAILS
     y0 = (lo + hi) / 2
     out = []
@@ -447,17 +467,23 @@ class TeamModel:
     flag), the residual faded after 1 s, history resampled to 60 Hz from past observations with the
     team's 4-observation velocities, quality 1, eggs given as the yellow ball (out of its schema)."""
 
-    def __init__(self, root: Path, ckpts=("reference_s0.pt", "reference_s1.pt",
-                                          "reference_s2.pt"), name: str = "team_reference_x3"):
-        if root is None:
-            raise ValueError("Supply an explicit external model path.")
+    def __init__(self, model_file: Path, checkpoints: list[Path], base_checkpoint: Path,
+                 name: str | None = None):
         import importlib.util
-        spec = importlib.util.spec_from_file_location("team_model", root / "model.py")
+
+        model_file = require_file(model_file, "--team-model")
+        if not checkpoints:
+            raise ValueError("--team-checkpoints requires at least one checkpoint.")
+        checkpoints = [require_file(p, "--team-checkpoints") for p in checkpoints]
+        base_checkpoint = require_file(base_checkpoint, "--team-base")
+        spec = importlib.util.spec_from_file_location("team_model", model_file)
+        if spec is None or spec.loader is None:
+            raise ValueError("--team-model must be a loadable Python module.")
         km = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(km)                                 # the team's own file, unchanged
-        self.models = [km.load_checkpoint(str(root / "results" / c), str(root / "base.pt"))
-                       for c in ckpts]
-        self.name = name
+        spec.loader.exec_module(km)                        # explicitly selected external code
+        self.models = [km.load_checkpoint(str(p), str(base_checkpoint)) for p in checkpoints]
+        self.name = name or f"team_reference_x{len(checkpoints)}"
+
 
     def forecast(self, tr: Track) -> np.ndarray:
         import torch
@@ -658,14 +684,15 @@ def real_sequences(trs: list[Track], phys: dict):
 
 
 def finetune_v4(seed: int, obj: str = "balls", steps: int = 2000, source: str = "ours",
-                init: str = "v4_twin", tag: str = "v4_anchored", ranges: dict | None = None) -> Path:
+                init: str = "v4_twin", tag: str = "v4_anchored", ranges: dict | None = None,
+                release_data: Path | None = None) -> Path:
     """v4, anchored (E6's recipe): fine-tuned on the training split's real tracks with the twin's
     simulated observations mixed in at equal weight, early stopping on the validation split's ADE at
     1 s. source "release": the team's Sept 2 release instead of our takes.
     -> the checkpoint (out/models/{tag}_s{seed}.pt)."""
     from .selfsup import fine_tune, from_sim
     from .tracklets import noise_kw
-    ld = load_release if source == "release" else load
+    ld = dataset_loader(source, release_data)
     train_takes = ld(obj, "train")
     dz = 0.0 if source == "release" else rest_height(train_takes)
     vb = belt_speed(train_takes)
@@ -686,8 +713,7 @@ def finetune_v4(seed: int, obj: str = "balls", steps: int = 2000, source: str = 
 # ---------------------------------------------------------------------------------------------------
 # The benchmark
 # ---------------------------------------------------------------------------------------------------
-# the team model's files (external model repository), not in git
-TEAM_MODEL = None  # supply the external model explicitly
+# External comparator inputs are supplied by the caller; no private files are bundled.
 
 
 def run(pred, trs: list[Track]) -> list[dict]:
@@ -727,7 +753,8 @@ def rig_fit(train: list[Track], observed_start: bool = False) -> dict:
     return _FIT[key]
 
 
-def predictors(names: list[str], train: list[Track], shape: float) -> list:
+def predictors(names: list[str], train: list[Track], shape: float,
+               team: TeamModel | None = None) -> list:
     import torch
 
     from .model import CHECKPOINTS, load
@@ -742,7 +769,9 @@ def predictors(names: list[str], train: list[Track], shape: float) -> list:
         elif n == "kalman_cv":
             out.append(tuned_loop(ConstantVelocity(), "kalman_cv", "sigma_a", SIGMA_A_GRID, train, shape)[0])
         elif n == "team":
-            out.append(TeamModel(TEAM_MODEL))
+            if team is None:
+                raise ValueError("The team comparator requires explicit model and checkpoint paths.")
+            out.append(team)
         elif n == "rig_physics":
             out.append(RigPhysics(rig_fit(train)))
         elif n == "rig_physics_obs":                # the same simulator, its path starting at the observation
@@ -888,13 +917,20 @@ def results_md(rep: dict) -> str:
     return "\n".join(L) + "\n"
 
 
-def bench(obj: str, split: str, names: list[str], publish: bool = False, source: str = "ours") -> dict:
+def bench(obj: str, split: str, names: list[str], publish: bool = False, source: str = "ours", *,
+          release_data: Path | None = None, team_model: Path | None = None,
+          team_checkpoints: list[Path] | None = None, team_base: Path | None = None) -> dict:
     """source "ours": our takes of 16-23 Sep (raw centroids, the offset measured on the training day);
     "release": the team's Sept 2 release (sphere-fit centres, no offset; its own split)."""
     import json
 
     from .model import output_paths
-    ld = load_release if source == "release" else load
+    ld = dataset_loader(source, release_data)
+    team = None
+    if "team" in names:
+        team = TeamModel(team_model, team_checkpoints, team_base)
+    elif any(x is not None for x in (team_model, team_checkpoints, team_base)):
+        raise ValueError("Team input options require --models to include team.")
     train_takes, test_takes = ld(obj, "train"), ld(obj, split)
     dz = 0.0 if source == "release" else rest_height(train_takes)
     vb = belt_speed(train_takes)
@@ -907,7 +943,7 @@ def bench(obj: str, split: str, names: list[str], publish: bool = False, source:
            "belt_moving_takes": sum(1 for tk in test_takes if tk.moving),
            "rows": {}}
     raw = {}
-    for pr in predictors(names, train, shape):
+    for pr in predictors(names, train, shape, team):
         raw[pr.name] = run(pr, test)
         rep["rows"][pr.name] = summarise(raw[pr.name])
         if getattr(pr, "noise", None):
@@ -945,16 +981,26 @@ def main() -> None:
     b = sub.add_parser("bench")
     b.add_argument("--object", default="balls", choices=(*SPLITS, "all"))
     b.add_argument("--split", default="val", choices=("train", "val", "test"))
-    b.add_argument("--models", nargs="+", default=["hold", "const_vel", "kalman_cv", "v3", "team"])
+    b.add_argument("--models", nargs="+", default=["hold", "const_vel", "kalman_cv", "v3"])
     b.add_argument("--publish", action="store_true")
     b.add_argument("--source", default="ours", choices=("ours", "release"))
+    b.add_argument("--release-data", type=Path, help="external dataset NPZ; required for --source release")
+    b.add_argument("--team-model", type=Path,
+                   help="trusted external Python model module; opt in with --models team")
+    b.add_argument("--team-checkpoints", type=Path, nargs="+", help="external comparator checkpoints")
+    b.add_argument("--team-base", type=Path, help="base checkpoint used by the external model loader")
     a = ap.parse_args()
     if a.cmd == "cache":
         cache(a.root)
     elif a.cmd == "rig":
         rig(a.root, a.registry)
     else:
-        bench(None if a.object == "all" else a.object, a.split, a.models, a.publish, a.source)
+        try:
+            bench(None if a.object == "all" else a.object, a.split, a.models, a.publish, a.source,
+                  release_data=a.release_data, team_model=a.team_model,
+                  team_checkpoints=a.team_checkpoints, team_base=a.team_base)
+        except ValueError as exc:
+            ap.error(str(exc))
 
 
 if __name__ == "__main__":

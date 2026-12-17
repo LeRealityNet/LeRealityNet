@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] `pytest -q` and `ruff check lrn tests examples` pass
+- [ ] `pytest -q` and `ruff check lrn tests examples scripts` pass
 - [ ] Every commit is signed off (`git commit -s`, see CONTRIBUTING.md)
 - [ ] A bug fix comes with a regression test
 - [ ] Numbers in docs come from a harness, and the doc names the command

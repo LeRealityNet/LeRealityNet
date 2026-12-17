@@ -1,12 +1,13 @@
 # Contributing
 
-LeRealityNet is meant to be small enough to read in an afternoon (sorry - not a morning person) and to run on a laptop. Contributions
-that keep it that way are very welcome: new predictors, new benchmark tasks, better baselines,
-bug reports, clearer docs.
+LeRealityNet is meant to be small enough to read in an afternoon and to run on a laptop. This guide
+describes the contribution process. See [MAINTAINERS.md](MAINTAINERS.md) for contacts.
 
-Luc Leroy is the sole author and maintainer. He began the project at Noldor
-and continued it at Movendi. External contributions are planned; the proposed process is in
-[GOVERNANCE.md](GOVERNANCE.md). Everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Luc Leroy is the sole author and current maintainer. He began the project at Noldor and
+continued it at Movendi. Contributions that keep the project accessible will be welcome: new
+predictors, benchmark tasks, better baselines, bug reports and clearer docs. See
+[GOVERNANCE.md](GOVERNANCE.md) for the proposed review process and the
+[Code of Conduct](CODE_OF_CONDUCT.md) for participation expectations.
 
 ## Setup
 
@@ -33,7 +34,7 @@ ruff check lrn tests examples scripts
 
 ## Signing off your commits (DCO)
 
-Every commit must carry a `Signed-off-by:` line, certifying the
+New contributed commits must carry a `Signed-off-by:` line, certifying the
 [Developer Certificate of Origin](https://developercertificate.org/): that you wrote the change, or
 otherwise have the right to submit it under the project's licence. Add it with:
 
@@ -42,14 +43,16 @@ git commit -s -m "..."
 git rebase --signoff main       # to sign off commits you already made
 ```
 
-A check on every pull request fails if a commit is not signed off. There is no separate contributor
-agreement: you keep the copyright on your contributions.
+The included DCO workflow checks pull-request commits for a sign-off line. Enabling it and making
+it a required check are launch tasks; this guide does not assert that hosted checks are active.
+Existing historical commits have not been retroactively signed off. There is no separate
+contributor agreement: you keep the copyright on your contributions.
 
 ## Pull requests
 
 Open an issue first for anything larger than a fix, so the approach can be agreed before the work.
-A maintainer reviews every pull request; changes that move a benchmark number need two (see
-GOVERNANCE.md).
+The maintainer reviews pull requests. Benchmark changes follow the review and notice requirements
+in [GOVERNANCE.md](GOVERNANCE.md), including the current single-maintainer arrangement.
 
 ## Submitting a result
 
@@ -60,6 +63,6 @@ physics as input unless the row is labelled as a ceiling; train on the train spl
 ## License
 
 Contributions are licensed under the project's [Apache License 2.0](LICENSE): what you submit is
-under the same licence, including its patent grant (section 5).
+under the same licence, including the patent licence described in section 3.
 
 Thanks!

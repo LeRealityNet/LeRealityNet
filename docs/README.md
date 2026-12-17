@@ -6,10 +6,11 @@ by hand).
 
 ## Reference
 
+- [private_data.md](private_data.md): explicit external inputs and optional comparison models.
+
+
 - [benchmark.md](benchmark.md): the benchmark (worlds v0 and v1), its rules, and how to submit a result.
 - [data_format.md](data_format.md): the format of recorded takes.
-- private research archive: how the model got here, each design step measured.
-- private research archive: research questions, each with the number to beat.
 - [../checkpoints/README.md](../checkpoints/README.md): the shipped models, what each is and how it was trained.
 - [rig_measurement_protocol.md](rig_measurement_protocol.md): drop and tilt tests for a rig's contact
   parameters (templates in [rig_templates/](rig_templates/)).
@@ -34,14 +35,14 @@ by hand).
 - The real test set: [results_real_takes.md](results_real_takes.md), and its variants
   ([co-trained](results_real_takes_cotrain.md), [filter noise](results_real_takes_filter_noise.md),
   [measurement noise](results_real_takes_obs_noise.md)).
-- Synthetic validation against real performance: private research archive (summary),
-  [results_sim2real.md](results_sim2real.md) (table).
+- Synthetic validation against real performance: [results_sim2real.md](results_sim2real.md).
 - Where the real errors are: [results_contact_split.md](results_contact_split.md).
 
 ## Pre-registered experiments on self-training
 
-Each experiment's setup and decision rule were written before it ran:
-private research archive.
+Experiment plans and decision rules are retained in the owner's private research archive.
+The generated results below remain available; the underlying preregistration notes are not
+included in this checkout.
 
 - E1, a digital twin against self-training: [results_e1.md](results_e1.md),
   [results_e1b.md](results_e1b.md) (observation budget), [results_e1d.md](results_e1d.md) (diversity).
