@@ -16,10 +16,12 @@ table with the rig's measured restitution and friction. The simulator's boxes do
 from __future__ import annotations
 
 import argparse
+import types
 from pathlib import Path
 
 import numpy as np
 import torch
+from torch import _weights_only_unpickler
 
 from . import sim
 from .sim import DT, S
@@ -28,6 +30,24 @@ HALF = 0.0524                 # m: the cube's half-width (the dataset's unit of 
 TOSS_DT = 1 / 148             # s: the tracking rate
 IMPACT_DV = 0.25              # m/s: a jump in tracked velocity between two frames that marks an impact
 FRAMES = 180                  # model frames (3 s at 60 Hz) every toss is padded to
+
+# The dataset's files use torch's legacy (pre-1.6) format. torch >= 2.16 refuses that format with
+# weights_only=True, and weights_only=False would run any code a file holds. This module hands the
+# legacy reader torch's own restricted unpickler, as torch did for weights_only=True until 2.15:
+# tensors load, any other global is refused.
+_RESTRICTED = types.ModuleType("lrn_restricted_unpickler")
+_RESTRICTED.Unpickler = _weights_only_unpickler.Unpickler
+_RESTRICTED.load = _weights_only_unpickler.load
+
+
+def read_toss(path: str | Path) -> torch.Tensor:
+    """One toss file -> its (T, 19) tensor. Refuses a file that holds anything but tensors."""
+    with open(path, "rb") as f:
+        if f.read(4) == b"PK\x03\x04":            # the current (zip) format
+            f.seek(0)
+            return torch.load(f, map_location="cpu", weights_only=True)[0]
+        f.seek(0)
+        return torch.load(f, map_location="cpu", weights_only=False, pickle_module=_RESTRICTED)[0]
 # the rig's gravity, restitution and friction (the values the dataset's analytic model uses)
 G, E_RIG, MU_RIG = 9.81, 0.125, 0.18
 
@@ -70,7 +90,7 @@ def load(root: str | Path) -> dict:
     impact = np.zeros((n, FRAMES), bool)
     length = np.zeros(n, int)
     for i, f in enumerate(files):
-        x = torch.load(f, map_location="cpu", weights_only=True)[0].double().numpy()
+        x = read_toss(f).double().numpy()
         t = np.arange(len(x)) * TOSS_DT
         m = min(int(t[-1] / DT) + 1, FRAMES)
         tm = np.arange(m) * DT

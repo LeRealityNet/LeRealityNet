@@ -27,7 +27,7 @@ from .e7b import GUARD, LR, SEEDS, stable
 from .e7b import RESULTS as E7B_RESULTS
 from .model import OUT
 from .sim import DT
-from .toss import E_RIG, HALF, MU_RIG, TOSS_DT, _rot, load, touch_offset, tumble
+from .toss import E_RIG, HALF, MU_RIG, TOSS_DT, _rot, load, read_toss, touch_offset, tumble
 
 RESULTS = OUT / "results" / "e8.json"
 H = 15                                   # 0.25 s at 60 Hz
@@ -59,7 +59,7 @@ def table_height(root: Path, d: dict) -> float:
     """The table's height in the tracker's frame: the training tosses' median resting centre, minus
     the half-width."""
     files = _files(root)
-    rest = [torch.load(files[i], weights_only=True)[0][-1, 2].item() * HALF
+    rest = [read_toss(files[i])[-1, 2].item() * HALF
             for i in np.flatnonzero(d["split"] == "train")]
     return float(np.median(rest) - HALF)
 
@@ -70,7 +70,7 @@ def tracked_states(root: Path, d: dict, part: str, every: int = 2):
     files, z0 = _files(root), table_height(root, d)
     P, V, W, Q, Y, imp = [], [], [], [], [], []
     for i in np.flatnonzero(d["split"] == part):
-        x = torch.load(files[i], weights_only=True)[0].double().numpy()
+        x = read_toss(files[i]).double().numpy()
         for t in range(0, d["length"][i] - H, every):
             p, v, w, q = state_at(x, t * DT)
             P.append(p)
@@ -123,7 +123,7 @@ def reference(root: Path, d: dict, part: str = "test") -> dict:
     idx = np.flatnonzero(d["split"] == part)
     rows, P, V, W, Q = [], [], [], [], []
     for b, i in enumerate(idx):
-        x = torch.load(files[i], weights_only=True)[0].double().numpy()
+        x = read_toss(files[i]).double().numpy()
         for f in range(WARMUP, d["length"][i] - min(HORIZONS)):
             p, v, w, q = state_at(x, f * DT)
             rows.append((b, i, f))
