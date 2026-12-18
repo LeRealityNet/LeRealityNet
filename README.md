@@ -81,7 +81,7 @@ So the shipped model is "trained in simulation, able to self-train". Self-traini
 
 ## What we learned about synthetic and real data
 
-From the pre-registered experiments E1 to E8 (their rules and outcomes:
+From the pre-registered experiments E1 to E9 (their rules and outcomes:
 private research archive):
 
 1. **Simulation teaches the laws, not the system.** Even an exact twin leaves each installation to be identified.
@@ -91,8 +91,8 @@ private research archive):
 4. **Contacts belong with the laws, their parameters with the system.** It halves the contact error for
    spheres, not for elongated objects.
 5. **On real cube tosses, start from simulation, then adapt.** The twin fine-tuned on the tosses is best,
-   from a twin whose cube tumbles most of all. The tosses improve the motion between impacts, not the impacts:
-   seeing the cube's orientation helps the twin there, but no fine-tuned model gets below about 15 mm.
+   from a twin whose cube tumbles. The fine-tune must see the impacts: once its training windows cover them,
+   the impacts drop from 15-17 to 11-13 mm, against 7.4 for the simulator started from the tracked state.
 
 ## Results (v3-actions, 3 seeds, held-out test sets)
 
@@ -349,7 +349,9 @@ point clouds, in a world that rotates, and on real recordings.
   On the 82 test tosses, 0.25 s ahead: a twin of the rig trained in simulation 15.7-17.1 mm, the same
   architecture self-trained on the tosses alone 19.3-29.5 mm (best at 0.1 s and away from impacts,
   worst at them), and the twin fine-tuned on the tosses 12.0-13.1 mm, the best; constant velocity
-  70.3 mm. Contacts placed by the cube's observed orientation do worse than a flat support.
+  70.3 mm. Contacts placed by the cube's observed orientation do worse than a flat support. Later
+  fine-tunes reach 6.5-7.5 mm, with training windows that cover the impacts
+  ([E9](docs/results_e9.md)).
 - **Motion states** (`lrn/states.py`, `docs/results_states.md`): static, carried by the belt,
   moving on it (sliding or rolling) or airborne, read from the model's memory. Balanced accuracy is
   0.96, against 0.70 from the filter's state alone.
@@ -546,6 +548,7 @@ Pre-registered experiments on self-training (each one's rules written before it 
 | [`lrn/e7.py`](lrn/e7.py) | E7: a twin that tumbles (`toss.simulate_tumbling`, a rigid cube with contacts at its corners) against E6's |
 | [`lrn/e7b.py`](lrn/e7b.py) | E7b: the tumbling twin with a stable recipe (lr 5e-4, a guard against gradient spikes), three seeds |
 | [`lrn/e8.py`](lrn/e8.py) | E8: the impacts, with the orientation observed (`toss.touch_offset`), and the simulator from the tracked state as a reference |
+| [`lrn/e9.py`](lrn/e9.py) | E9: fine-tune windows that cover the impacts (`TossObs(pad=...)`) |
 
 How the model got here, each step measured (private research archive):
 
@@ -599,12 +602,14 @@ How the model got here, each step measured (private research archive):
   model has no orientation for ([E5b](docs/results_e5b.md)). On real cube tosses with ground truth
   ([E6](docs/results_e6.md)), a twin of the rig trained in simulation beats self-training on the
   tosses (16-17 vs 19-30 mm at 0.25 s), and the twin fine-tuned on them is better (12-13 mm). A twin
-  whose cube tumbles, trained with a stable recipe and fine-tuned the same way, is best (8-10.5 mm).
-  The tosses improve the motion between impacts, not the impacts, and the tumbling twin is worse at
-  impacts on every seed ([E6b](docs/results_e6b.md), [E7](docs/results_e7.md),
-  [E7b](docs/results_e7b.md)). Seeing the cube's orientation helps the twin at impacts, but after
-  fine-tuning every model is at 15-17 mm there, against 7.4 for the simulator started from the
-  tracked state ([E8](docs/results_e8.md)). The
+  whose cube tumbles, trained with a stable recipe and fine-tuned the same way, is better (8-10.5 mm),
+  but not at impacts ([E6b](docs/results_e6b.md), [E7](docs/results_e7.md),
+  [E7b](docs/results_e7b.md)). Seeing the cube's orientation helps the twin at impacts, not the
+  fine-tuned model ([E8](docs/results_e8.md)). Those fine-tunes never trained on the impacts: a window
+  needed 32 frames of history, so it came after them. Padded so that the windows cover the impacts,
+  every fine-tuned model is at 11-13 mm there (from 15-17) and 6.5-7.5 mm at 0.25 s, with or without
+  the orientation; the simulator started from the tracked state is at 7.4 and 9.8
+  ([E9](docs/results_e9.md)). The
   standard synthetic benchmark ranks
   models only weakly the way real takes do (private research archive), and the learned
   measurement model jitters more on real points than on rendered ones (`private research archive`).

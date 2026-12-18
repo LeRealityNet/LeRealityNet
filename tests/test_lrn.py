@@ -1300,3 +1300,30 @@ def test_a_legacy_toss_file_loads_and_one_holding_code_is_refused(tmp_path):
         with pytest.raises(pickle.UnpicklingError):
             read_toss(f)
 
+
+def test_padded_toss_windows_reach_the_scored_anchors():
+    """E9: E6-E8's fine-tune windows ended at toss frame 32 or later (a history of T frames must fit),
+    after nearly every impact, while scoring starts at frame WARMUP. Padding each toss with unobserved
+    copies of its first frame, as the scorer's history holds, lets windows end from frame WARMUP."""
+    from lrn.e6 import WARMUP, TossObs
+    from lrn.predict import T
+    from lrn.selfsup import _sampler
+    from lrn.toss import FRAMES
+    n, rng = 7, np.random.default_rng(0)
+    length = np.full(n, 40)
+    seen = np.zeros((n, FRAMES), bool)
+    seen[:, :40] = True
+    d = {"split": np.array(["train"] * 5 + ["val"] * 2), "length": length, "seen": seen,
+         "pos": rng.normal(size=(n, FRAMES, 3)).astype(np.float32),
+         "depth": np.zeros((n, FRAMES), np.float32), "impact": np.zeros((n, FRAMES), bool),
+         "quat": np.tile(np.array([1, 0, 0, 0], np.float32), (n, FRAMES, 1))}
+    plain, pad = TossObs(d), TossObs(d, pad=T - WARMUP)
+    for k in ("z", "seen", "orient", "R"):
+        assert torch.equal(getattr(plain.seqs, k), getattr(pad.seqs, k)[:, T - WARMUP:])
+    assert not pad.seqs.seen[:, :T - WARMUP].any()
+    assert torch.equal(pad.seqs.z[:, 0], plain.seqs.z[:, 0])
+    ends = {}
+    for name, o, shift in (("plain", plain, 0), ("pad", pad, T - WARMUP)):
+        _, t, _, _ = _sampler(o.seqs, torch.Generator().manual_seed(0), 2048)()
+        ends[name] = int((t - shift).min())
+    assert ends == {"plain": T, "pad": WARMUP}
