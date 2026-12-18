@@ -14,6 +14,15 @@
   the external comparator is opt-in. See `docs/private_data.md`.
 
 
+- **E9** (pre-registered in `private research archive`; `docs/results_e9.md`): the fine-tune sees the impacts.
+  E6 to E8's fine-tune windows needed 32 frames of history, so they ended at toss frame 32 or later, after
+  nearly every impact (median frame 10): those fine-tunes trained on the slide to rest. `TossObs(pad=...)`
+  prepends unobserved copies of each toss's first frame, as the scorer's history holds (`pad=0`, the
+  default, is unchanged); `lrn/e9.py` fine-tunes E8's oriented twin (full O) and E7b's stable tumbling
+  twin (full S) with 22 frames of pad, seeds 0-2. Predictions 1, 2, 3 and 5 hold, 4 fails: at impacts
+  full O is at 11.2-11.5 mm (15.3-16.6 before), at 0.25 s 6.5-6.9 (8.7-10.0); full S gains as much, so
+  the orientation does not help once the impacts are seen. R is still better at impacts (7.4). E8's
+  reading ("how the model predicts the contact") is withdrawn.
 - **E8** (pre-registered in `private research archive`; `docs/results_e8.md`): the impacts, with the orientation observed. `lrn/e8.py`: a
   diagnostic (the tumbling simulator from the tracked state, training and validation tosses only), the reference R, and
   the oriented twin and its anchored fine-tune. `toss.tumble` (the tumbling integrator from given states;

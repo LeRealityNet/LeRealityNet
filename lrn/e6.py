@@ -120,13 +120,22 @@ class TossObs:
     """The training tosses as a self-supervised dataset (the RealData interface of lrn.train and
     lrn.selfsup), early stopping on the validation tosses at each candidate's best noise scale."""
 
-    def __init__(self, d: dict, oriented: bool = False):
+    def __init__(self, d: dict, oriented: bool = False, pad: int = 0):
+        """pad (E9): put `pad` unobserved copies of each toss's first frame before it, as the scorer's
+        history holds. A training window ends where its history of T frames fits, at frame T - pad of
+        the toss or later: with pad 0 (E6 to E8) at frame T - 1 + 1 = 32, after nearly every impact;
+        with pad = T - WARMUP, at the first scored anchor (frame WARMUP)."""
         from .selfsup import Sequences
         tr = Tosses(d, "train")
         self.val, self.oriented = Tosses(d, "val"), oriented
-        self.seqs = Sequences(tr.z, torch.full(tr.z.shape, SIGMA_TRACK ** 2), tr.seen, tr.scene, 1,
-                              torch.zeros(len(tr.z), dtype=torch.long), tr.depth if oriented else None,
-                              orient=tr.orient)
+
+        def front(x, unseen=False):
+            first = torch.zeros_like(x[:, :1]) if unseen else x[:, :1]
+            return torch.cat([first.expand(-1, pad, *x.shape[2:]), x], 1) if pad else x
+        self.seqs = Sequences(front(tr.z), torch.full(front(tr.z).shape, SIGMA_TRACK ** 2),
+                              front(tr.seen, unseen=True), tr.scene, 1,
+                              torch.zeros(len(tr.z), dtype=torch.long),
+                              front(tr.depth) if oriented else None, orient=front(tr.orient))
 
     def __repr__(self) -> str:
         return f"cube tosses: {len(self.seqs)} training, {len(self.val.z)} validation"
