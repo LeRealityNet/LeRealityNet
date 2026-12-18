@@ -1,3 +1,5 @@
+import pickle
+
 import numpy as np
 import pytest
 import torch
@@ -1275,3 +1277,26 @@ def test_spearman_does_not_depend_on_how_ties_are_sorted():
         assert spearman(a[p], b[p]) == pytest.approx(rho, abs=1e-12)
     ra = ranks(a)
     assert ra.mean() == pytest.approx((len(a) - 1) / 2)    # average ranks keep the mean rank
+
+
+def test_a_legacy_toss_file_loads_and_one_holding_code_is_refused(tmp_path):
+    """The ContactNets tosses use torch's legacy format, which torch >= 2.16 refuses with
+    weights_only=True: read_toss must load the tensors, in either format, and still refuse code."""
+    import os
+
+    from lrn.toss import read_toss
+    x = torch.arange(38, dtype=torch.float64).reshape(2, 19)
+    for zipped in (False, True):
+        f = tmp_path / f"toss_{zipped}.pt"
+        torch.save([x], f, _use_new_zipfile_serialization=zipped)
+        assert torch.equal(read_toss(f), x)
+
+    class Payload:
+        def __reduce__(self):
+            return (os.system, ("true",))
+    for zipped in (False, True):
+        f = tmp_path / f"payload_{zipped}.pt"
+        torch.save([x, Payload()], f, _use_new_zipfile_serialization=zipped)
+        with pytest.raises(pickle.UnpicklingError):
+            read_toss(f)
+

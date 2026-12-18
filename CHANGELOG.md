@@ -6,6 +6,10 @@
   unstable sort, so the order of tied values in the bootstrap resamples was left to the platform, and
   `docs/results_sim2real.md` differed between macOS and Linux (CI failed). Tied values now share their
   average rank (`sim2real.ranks`). Every rho is unchanged; some interval ends move by 0.01 to 0.04.
+- **Fix: the ContactNets tosses load on torch >= 2.16.** Their files use torch's legacy format, which
+  torch 2.16 refuses with `weights_only=True`, so E6 to E8 failed on a fresh install. `toss.read_toss`
+  reads them with torch's restricted unpickler, as earlier torch did: tensors load, code is refused.
+  The loaded tosses are identical to torch 2.14's, and E8's validation diagnostic reproduces line for line.
 - **Explicit external inputs:** require caller-supplied dataset and comparator paths;
   the external comparator is opt-in. See `docs/private_data.md`.
 
