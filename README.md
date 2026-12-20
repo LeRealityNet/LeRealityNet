@@ -58,6 +58,12 @@ for each benchmark.
 The world is simulated, so the ground truth is exact and nothing needs downloading. All the
 documentation is indexed in [docs/README.md](docs/README.md).
 
+## Is it AI-accelerated physics?
+
+No. That term usually means a neural network that replaces an expensive solver (such as fluids or finite elements) to get the same or similar answer faster.
+LeRealityNet isn't about speed; its physics is actually cheap. It learns dynamics it doesn't know: hidden parameters, un-modelled effects, a particular installation... And it learns them inside a tracking loop, from observations. 
+The closer families are learned state estimation and online system identification.
+
 ## How it works
 
 LeRealityNet is a small, reproducible testbed for reality models that keep a running estimate of the physical world and forecast it, one frame at a time, in a predict-observe-compare-correct loop. Its task is tracking and forecasting objects on a conveyor (falling, bouncing, rolling, riding the belt and bouncing off guide rails) from noisy 3D positions, either simulated or fused from a four-camera stereo rig at 30 fps. The model is a compact recurrent network, about 45k parameters with a 64-number memory per object, that serves as the process model inside a Kalman filter.
