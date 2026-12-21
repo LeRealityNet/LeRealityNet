@@ -237,9 +237,15 @@ def real_data(takes: str, extra: list[str]) -> dict:
     return rd
 
 
+def ranks(x) -> np.ndarray:
+    """Ranks from 0, tied values sharing their average rank. The result depends only on the values,
+    not on how a platform's sort orders ties (bootstrap resamples repeat models, so ties are common)."""
+    _, inv, cnt = np.unique(np.asarray(x), return_inverse=True, return_counts=True)
+    return (np.cumsum(cnt) - (cnt + 1) / 2)[inv]
+
+
 def spearman(a, b) -> float:
-    ra, rb = np.argsort(np.argsort(a)), np.argsort(np.argsort(b))
-    return float(np.corrcoef(ra, rb)[0, 1])
+    return float(np.corrcoef(ranks(a), ranks(b))[0, 1])
 
 
 def no_real(n: str, r: dict | None = None) -> bool:

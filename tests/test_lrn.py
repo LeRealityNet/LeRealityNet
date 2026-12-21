@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import torch
 
 from lrn import sim
@@ -1257,3 +1258,20 @@ def test_an_oriented_latent_model_reads_the_orientation_the_loop_holds():
     assert torch.equal(trk.orient[1], o[1]) and torch.equal(trk.orient[0], torch.zeros(3))  # held unseen
     plain = LatentNet(world_v1=True)
     assert not plain.reads_orient and plain.cell.input_size == net.cell.input_size - 3
+
+
+def test_spearman_does_not_depend_on_how_ties_are_sorted():
+    """The sim-to-real intervals bootstrap over models, so resamples repeat values. Ranking with an
+    unstable argsort let the platform's sort order the ties, and the published table differed between
+    macOS and Linux. Tied values now share their average rank."""
+    from lrn.sim2real import ranks, spearman
+    assert ranks([3.0, 1.0, 1.0, 2.0]).tolist() == [3.0, 0.5, 0.5, 2.0]
+    rng = np.random.default_rng(0)
+    a = rng.integers(0, 4, 40).astype(float)          # many ties
+    b = a + rng.normal(0, 1, 40)
+    rho = spearman(a, b)
+    for _ in range(20):
+        p = rng.permutation(40)
+        assert spearman(a[p], b[p]) == pytest.approx(rho, abs=1e-12)
+    ra = ranks(a)
+    assert ra.mean() == pytest.approx((len(a) - 1) / 2)    # average ranks keep the mean rank
