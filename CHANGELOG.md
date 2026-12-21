@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Fix: the sim-to-real table is the same on every platform.** `sim2real.spearman` ranked with an
+  unstable sort, so the order of tied values in the bootstrap resamples was left to the platform, and
+  `docs/results_sim2real.md` differed between macOS and Linux (CI failed). Tied values now share their
+  average rank (`sim2real.ranks`). Every rho is unchanged; some interval ends move by 0.01 to 0.04.
 - **Explicit external inputs:** require caller-supplied dataset and comparator paths;
   the external comparator is opt-in. See `docs/private_data.md`.
 
