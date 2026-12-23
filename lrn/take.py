@@ -255,8 +255,10 @@ def _clone(trk: Tracker) -> Tracker:
 
 
 def track(z: np.ndarray, R: np.ndarray, seen: np.ndarray, pred, kw: dict, scene: torch.Tensor,
-          sub: int, hide: tuple[int, int] | None = None, horizons=(0.25, 0.5)) -> dict:
-    """Run the loop over the take's frames (sub model steps per frame) from the first observation."""
+          sub: int, hide: tuple[int, int] | None = None, horizons=(0.25, 0.5), on_frame=None) -> dict:
+    """Run the loop over the take's frames (sub model steps per frame) from the first observation.
+    on_frame(f, tracker), if given, is called after each frame's update; it must not change the
+    tracker (lrn.demo clones it to draw forecasts)."""
     first = int(np.flatnonzero(seen)[0])
     last = int(np.flatnonzero(seen)[-1])
     zt, Rt = torch.from_numpy(z), torch.from_numpy(R)
@@ -279,6 +281,8 @@ def track(z: np.ndarray, R: np.ndarray, seen: np.ndarray, pred, kw: dict, scene:
                 nis.append(trk.nis(zt[f][None], Rt[f][None]).item())
             trk.correct(zt[f][None], torch.tensor([obs]), Rt[f][None])
             est[f] = trk.p[0].numpy()
+            if on_frame is not None:
+                on_frame(f, trk)
             states.append(trk.v[0].norm().item() > MOVING)
             if obs and f - first >= 10 and not hide:                      # settled: forecast from here
                 for h, hf in zip(horizons, hs, strict=True):

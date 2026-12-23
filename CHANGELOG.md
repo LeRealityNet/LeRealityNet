@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Hugging Face pages** (`hub/`): the model card and publishing script for the trained models, and a
+  Space that runs the models on real conveyor takes in the Rerun viewer. `lrn.demo` is the Space's
+  engine (`python -m lrn.demo TAKE --save demo.rrd`): per frame, the measured object and each model's
+  belief and 0.5 s forecast, scored like `lrn.take`, in a recording about 15 times lighter than
+  `lrn.take --save`. Checkpoints are passed as a directory, so it runs from an installed package.
+  `take.track` gained an `on_frame` hook; with it or without it, the loop's numbers are identical
+  (tested).
 - **Fix: the sim-to-real table is the same on every platform.** `sim2real.spearman` ranked with an
   unstable sort, so the order of tied values in the bootstrap resamples was left to the platform, and
   `docs/results_sim2real.md` differed between macOS and Linux (CI failed). Tied values now share their
