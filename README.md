@@ -408,6 +408,10 @@ python -m lrn.view --world v1         # world v1: rolling spheres, turned boxes,
 python -m lrn.view --save out/showcase.rrd   # or write a recording, open later with: rerun out/showcase.rrd
 ```
 
+On a recorded take (format in [docs/data_format.md](docs/data_format.md)), `python -m lrn.demo TAKE
+--save out/demo.rrd` shows the measured object and each model's belief and 0.5 s forecast. The same
+demo runs in the browser as a Hugging Face Space ([hub/README.md](hub/README.md)).
+
 The viewer is [Rerun](https://rerun.io) (MIT / Apache-2.0). Drag the `frame` timeline at the bottom
 to scrub, or press play.
 

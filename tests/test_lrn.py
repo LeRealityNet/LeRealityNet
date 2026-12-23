@@ -1327,3 +1327,46 @@ def test_padded_toss_windows_reach_the_scored_anchors():
         _, t, _, _ = _sampler(o.seqs, torch.Generator().manual_seed(0), 2048)()
         ends[name] = int((t - shift).min())
     assert ends == {"plain": T, "pad": WARMUP}
+
+
+def test_the_take_loop_hook_changes_nothing(tmp_path):
+    """lrn.demo draws forecasts through track's on_frame hook, which must leave the loop untouched:
+    the same take scores the same with and without it."""
+    from lrn import take
+    from lrn.model import CHECKPOINTS, load
+    ep = sim.simulate_groups(1, 1, frames=90, seed=3)
+    tk = take.Take(take.export_sim(ep, 0, tmp_path / "rec", k=1, frames=range(30, 90)))
+    meas = take.measure(tk, "labels")
+    z, seen = meas["centroid"], meas["seen"]
+    R = np.full_like(z, take.CENTROID_SIGMA ** 2)
+    sc = take.scene_vector(np.median(meas["extent"][seen], 0), float(ep.scene[0, S["x_end"]]))
+    net = load(CHECKPOINTS / "v3_s0.pt", CPU)
+    calls = []
+    with torch.no_grad():
+        plain = take.track(z, R, seen, net, {"q_scale": 2.0}, sc, 1)
+        hooked = take.track(z, R, seen, net, {"q_scale": 2.0}, sc, 1,
+                            on_frame=lambda f, trk: calls.append(take._clone(trk).p.sum().item()))
+    assert calls and len(calls) == plain["frames_tracked"] - 1
+    np.testing.assert_array_equal(plain["estimate"], hooked["estimate"])
+    assert plain["forecast_errors_0.5"] == hooked["forecast_errors_0.5"]
+
+
+def test_demo_runs_on_a_take_and_writes_a_recording(tmp_path):
+    """The Space's demo: every model gets a belief and a 0.5 s forecast path on the frames it tracks,
+    the table has a row per model, and the Rerun recording is written."""
+    from lrn import demo, take
+    ep = sim.simulate_groups(1, 1, frames=90, seed=3)
+    path = take.export_sim(ep, 0, tmp_path / "rec", k=1, frames=range(30, 90))
+    d = demo.run(path, ("constant velocity", "v3", "v3-actions"))
+    assert [s["model"] for s in d.scores] == ["constant velocity", "v3", "v3-actions"]
+    for name in d.belief:
+        tracked = np.isfinite(d.belief[name]).all(1)
+        assert tracked.sum() > 30
+        assert np.isfinite(d.forecast[name][tracked]).all()
+        assert d.forecast[name].shape[1:] == (round(demo.HORIZON * 60), 3)
+    assert demo.table(d).count("\n") == 4
+    pytest.importorskip("rerun")
+    out = demo.save(d, tmp_path / "demo.rrd")
+    assert out.stat().st_size > 10_000
+    with pytest.raises(SystemExit):
+        demo.load_models(["no such model"], demo.CHECKPOINTS)

@@ -1,0 +1,6 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+lerealitynet[viz] @ git+https://github.com/LeRealityNet/LeRealityNet@main
+rerun-sdk==0.47.0
+gradio_rerun==0.47.0
+huggingface_hub
