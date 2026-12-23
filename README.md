@@ -396,6 +396,9 @@ python -m lrn                         # every harness, with what it does
 On Linux without a GPU, install the CPU build of torch first (a much smaller download):
 `pip install torch --index-url https://download.pytorch.org/whl/cpu`.
 
+Or use the Docker image, with everything installed ([docs/docker.md](docs/docker.md)):
+`docker run --rm ghcr.io/lerealitynet/lerealitynet pytest -q`.
+
 **See it.** The shipped checkpoints in `checkpoints/v3-actions/` are used when you have not trained
 your own (`checkpoints/v3/` holds v3, the same without actions, used for the real-data results;
 `checkpoints/v2.1/` an earlier release, trained on world v0 only).
