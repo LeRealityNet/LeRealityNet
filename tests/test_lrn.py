@@ -1,4 +1,6 @@
 import pickle
+import shutil
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -20,6 +22,9 @@ from lrn.predict import (
 from lrn.sim import DT, S
 
 CPU = torch.device("cpu")
+# Checks of what the repository tracks: they need a git checkout (the Docker image has none).
+needs_git = pytest.mark.skipif(not (Path(__file__).resolve().parent.parent / ".git").exists()
+                               or shutil.which("git") is None, reason="needs a git checkout")
 
 
 def test_sim_shapes_and_bounds():
@@ -794,6 +799,7 @@ def test_contact_parameters_get_gradients():
     assert torch.isfinite(g).all() and (g != 0).all(), g
 
 
+@needs_git
 def test_docs_links_and_paths_resolve():
     """Every relative link in the Markdown docs, and every repository path quoted in backticks
     (`lrn/...`, `docs/...`, ...), points to a file that exists."""
@@ -1024,6 +1030,7 @@ def test_paired_bootstrap_matches_concatenating_each_resample():
     assert paired_bootstrap(a, b, n=300) == naive(a, b)
 
 
+@needs_git
 def test_published_files_hold_no_local_paths():
     """Nothing published (results, docs, checkpoints' metadata, code) records a path on someone's machine."""
     import subprocess

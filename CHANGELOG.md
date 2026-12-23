@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Docker image** (`Dockerfile`, `docs/docker.md`): the repository, its checkpoints and a fixed CPU
+  environment, for the tests, the harnesses, real takes and the Rerun web viewer. CI builds it, runs
+  the lint and the tests inside it, and publishes it to `ghcr.io/lerealitynet/lerealitynet` from
+  `main` and version tags (amd64 and arm64). The two tests of what git tracks skip outside a git
+  checkout. `lrn.demo` names its Rerun entities without spaces.
 - **Hugging Face pages** (`hub/`): the model card and publishing script for the trained models, and a
   Space that runs the models on real conveyor takes in the Rerun viewer. `lrn.demo` is the Space's
   engine (`python -m lrn.demo TAKE --save demo.rrd`): per frame, the measured object and each model's

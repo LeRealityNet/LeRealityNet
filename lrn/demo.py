@@ -150,16 +150,21 @@ def log(d: Demo, rec, every: int = 30) -> Iterator[int]:
         for name, b in d.belief.items():
             c = COLOURS.get(name, (200, 200, 200))
             if np.isfinite(b[i]).all():
-                rec.log(f"world/{name}/belief",
+                rec.log(f"world/{entity(name)}/belief",
                         rr.Boxes3D(centers=[take.from_model(b[i])], half_sizes=[d.shape], colors=[c]))
             p = d.forecast[name][i]
             if np.isfinite(p).all():
-                rec.log(f"world/{name}/forecast",
+                rec.log(f"world/{entity(name)}/forecast",
                         rr.LineStrips3D([take.from_model(p)], colors=[c], radii=0.002))
             else:
-                rec.log(f"world/{name}/forecast", rr.Clear(recursive=False))
+                rec.log(f"world/{entity(name)}/forecast", rr.Clear(recursive=False))
         if (i + 1) % every == 0 or i == len(take) - 1:
             yield i
+
+
+def entity(name: str) -> str:
+    """A model's name as a Rerun entity path part (no spaces)."""
+    return name.replace(" ", "_")
 
 
 def save(d: Demo, path: str | Path) -> Path:

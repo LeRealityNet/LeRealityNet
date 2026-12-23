@@ -11,6 +11,7 @@ by hand).
 
 - [benchmark.md](benchmark.md): the benchmark (worlds v0 and v1), its rules, and how to submit a result.
 - [data_format.md](data_format.md): the format of recorded takes.
+- [docker.md](docker.md): the Docker image: tests, harnesses, real takes and the Rerun viewer.
 - [../checkpoints/README.md](../checkpoints/README.md): the shipped models, what each is and how it was trained.
 - [rig_measurement_protocol.md](rig_measurement_protocol.md): drop and tilt tests for a rig's contact
   parameters (templates in [rig_templates/](rig_templates/)).
