@@ -5,6 +5,8 @@
 - **Static demo page**: the Hugging Face Space is now a static page built by `hub/space/build.py`
   (five real takes, every model, recordings in Rerun's web viewer), since Spaces that run code cost
   organisations a paid plan. The interactive Gradio app moved to `hub/live/`.
+- **`lrn.demo` shows the belt moving**: it logs the belt every second frame, thinned to one point per
+  1 cm cell, instead of once from the first frame, which showed a moving belt as still.
 - **Docker image** (`Dockerfile`, `docs/docker.md`): the repository, its checkpoints and a fixed CPU
   environment, for the tests, the harnesses, real takes and the Rerun web viewer. CI builds it, runs
   the lint and the tests inside it, and publishes it to `ghcr.io/lerealitynet/lerealitynet` from

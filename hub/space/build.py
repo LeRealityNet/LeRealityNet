@@ -29,12 +29,12 @@ CAPTURE = "Captured using Movendi iris-medium on a Movendi Reality Engine comput
 # Rerun's web viewer, the rerun-sdk version. Its Wasm is too large for the CDNs, so the page ships it.
 VIEWER = "https://registry.npmjs.org/@rerun-io/web-viewer/-/web-viewer-0.47.0.tgz"
 VIEWER_SHA512 = "t9Ym9kywB21qYlD1pF63veFR96uuyL+sWieFLzVYeGVtXA8HfGi1rocIoYNBack/2M/QrsoQWjo39/PWTL7lgw=="
-TAKES = {   # label -> (subset, take); the first two are on the benchmark's test day
-    "Ball, moving belt (23 Sep, test day)": ("sep16-23", "rec-20260923-164549"),
+TAKES = {   # label -> (subset, take); the first loads with the page, so it is a short one
     "Egg, moving belt (23 Sep, test day)": ("sep16-23", "rec-20260923-213509"),
     "Ball, moving belt (16 Sep)": ("sep16-23", "rec-20260916-184301"),
     "Egg, moving belt (17 Sep)": ("sep16-23", "rec-20260917-000208"),
     "Ball rolled by hand, belt stopped (23 Sep)": ("sep16-23", "rec-20260923-001108"),
+    "Ball, moving belt (23 Sep, test day; long, 140 MB)": ("sep16-23", "rec-20260923-164549"),
 }
 HERE = Path(__file__).resolve().parent
 
