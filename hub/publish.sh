@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publish the models or the Space to the Hugging Face Hub (see hub/README.md). Both are created
-# private; nothing is made public from here.
+# private; nothing is made public from here. The Space is the static page hub/space/build.py makes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ORG=${ORG:-Movendi}
@@ -15,7 +15,10 @@ case "${1:-}" in
         --commit-message "Models from LeRealityNet $(git rev-parse --short HEAD)"
     ;;
   space)
-    hf upload "$ORG/LeRealityNet" hub/space . --repo-type space --private \
+    rm -rf out/hub-space
+    python hub/space/build.py out/hub-space
+    hf repos create "$ORG/LeRealityNet" --type space --space-sdk static --private --exist-ok
+    hf upload "$ORG/LeRealityNet" out/hub-space . --repo-type space --private \
         --commit-message "Space from LeRealityNet $(git rev-parse --short HEAD)"
     ;;
   *)
