@@ -1,10 +1,13 @@
-"""LeRealityNet on real conveyor takes, in the Rerun viewer (the Hugging Face Space).
+"""LeRealityNet on real conveyor takes, in the Rerun viewer: the interactive Gradio app.
+
+The published Space is the static page of hub/space/; this app needs a Gradio host (a paid
+organisation plan, a personal Space, or a local run).
 
 Pick a take and the process models; the Space downloads the take from the dataset and the
 checkpoints from the model repository, runs the loop (lrn.demo) and streams the recording.
 
 Local run, with the repository's checkpoints and a folder of extracted takes:
-    LRN_CHECKPOINTS=checkpoints LRN_TAKES=PATH/TO/TAKES python hub/space/app.py
+    LRN_CHECKPOINTS=checkpoints LRN_TAKES=PATH/TO/TAKES python hub/live/app.py
 """
 from __future__ import annotations
 

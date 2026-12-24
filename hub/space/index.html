@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeRealityNet on a real conveyor</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1f2328; --muted: #59636e; --line: #d1d9e0; --bg: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e6edf3; --muted: #9198a1; --line: #3d444d; --bg: #0d1117; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { font-size: 1.7rem; margin: 0 0 8px; }
+  p { margin: 8px 0; }
+  a { color: inherit; }
+  .muted { color: var(--muted); font-size: 0.92rem; }
+  .key span { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 2px; margin: 0 4px 0 8px;
+              vertical-align: -0.05em; }
+  label { font-weight: 600; margin-right: 8px; }
+  select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px;
+           background: var(--bg); color: var(--ink); }
+  #viewer { margin: 16px 0 12px; height: 640px; border: 1px solid var(--line); border-radius: 8px;
+            overflow: hidden; }
+  table { border-collapse: collapse; margin: 8px 0; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 12px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LeRealityNet on a real conveyor</h1>
+  <p><a href="https://github.com/LeRealityNet/LeRealityNet">LeRealityNet</a> is a small, open testbed
+    for reality models: a Kalman loop whose process model is learned. Here its models, trained in
+    simulation only, track a ball or an egg on a real conveyor and forecast where it will be.</p>
+  <p class="key">Press play or scrub the <b>frame</b> timeline. The grey box is the measured object;
+    each coloured box is a model's belief, and each line its forecast of the next 0.5 s:
+    <span style="background:#eb8c28"></span>constant velocity
+    <span style="background:#2a78d6"></span>v3
+    <span style="background:#3cb96e"></span>v3-actions, the current release.</p>
+  <p>
+    <label for="take">Take</label>
+    <select id="take"></select>
+  </p>
+  <div id="viewer"></div>
+  <p id="about" class="muted"></p>
+  <div id="scores"></div>
+  <p class="muted">Forecast errors are measured against the observations that arrive later (there is
+    no ground truth). The loop ran once per take with <code>lrn.demo</code>; the page shows its
+    recordings.</p>
+  <p class="muted">Takes: <a href="https://huggingface.co/datasets/__DATASET__">__DATASET__</a>
+    (CC BY 4.0). __CAPTURE__ Models:
+    <a href="https://huggingface.co/__MODEL_REPO__">__MODEL_REPO__</a> (Apache 2.0).</p>
+</main>
+<script type="module">
+  import { WebViewer } from "./viewer/index.js";
+  const TAKES = __TAKES__;
+  const select = document.getElementById("take");
+  const parent = document.getElementById("viewer");
+  let viewer = null;
+  TAKES.forEach((t, i) => select.add(new Option(t.label, i)));
+
+  async function show(i) {
+    const t = TAKES[i];
+    document.getElementById("about").textContent = t.about;
+    document.getElementById("scores").innerHTML = t.table;
+    if (viewer) viewer.stop();
+    parent.replaceChildren();
+    viewer = new WebViewer();
+    const rrd = new URL(t.rrd, window.location.href).href;
+    await viewer.start(rrd, parent, { width: "100%", height: "100%", hideWelcomeScreen: true,
+                                      analytics: "off" });
+  }
+  select.addEventListener("change", () => show(select.value));
+  show(0);
+</script>
+</body>
+</html>
