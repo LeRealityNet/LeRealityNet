@@ -3,11 +3,12 @@
     python -m lrn.demo PATH/TO/TAKE --save out/demo.rrd     # then: rerun out/demo.rrd
     python -m lrn.demo PATH/TO/TAKE --models "constant velocity" v3 v3-actions
 
-Frame by frame (the "frame" timeline) it shows the take's points (the belt once and sparse, the
-moving object in its own colours), the measured object (white), and for each process model its
-belief, where the loop thinks the object is now, and its open-loop forecast of the next 0.5 s, drawn
-as a path. The table scores each model as lrn.take does, with no ground truth: each forecast is
-compared with the observation that arrives later.
+Frame by frame (the "frame" timeline) it shows the take's points (the belt thinned to one point per
+BELT_VOXEL cell, every BELT_EVERY frames, so it moves but stays light; the object in full), the
+measured object (grey), and for each process model its belief, where the loop thinks the object is
+now, and its open-loop forecast of the next 0.5 s, drawn as a path. The table scores each model as
+lrn.take does, with no ground truth: each forecast is compared with the observation that arrives
+later.
 
 Checkpoints are passed as a directory laid out like the repository's checkpoints/ (or the Hugging
 Face model repository), so the demo runs from an installed package. Requires the "viz" extra for
@@ -37,7 +38,8 @@ KW = {"constant velocity": {"q_scale": 1.0, "sigma_a": 10.0}}   # the loop setti
 KW_LEARNED = {"q_scale": 2.0, "sigma_a": 1.0}
 COLOURS = {"constant velocity": (235, 140, 40), "v3": (42, 120, 214), "v3-actions": (60, 185, 110)}
 HORIZON = 0.5                                              # s, the forecast drawn
-BACKGROUND_EVERY = 2                                       # keep one belt point in two
+BELT_VOXEL = 0.01                                          # m, one belt point per cell
+BELT_EVERY = 2                                             # frames between belt updates (15 fps)
 EYE = np.array([0.15, -0.65, 0.55])                        # the viewer's eye, from the belt's centre (m)
 MEASURED = (70, 70, 70)
 
@@ -129,15 +131,11 @@ def log(d: Demo, rec, every: int = 30) -> Iterator[int]:
             position=target + EYE, look_target=target, eye_up=(0.0, 0.0, 1.0))),
         rrb.TimePanel(state="expanded", timeline="frame"), collapse_panels=True))
     rec.log("world", rr.ViewCoordinates.RIGHT_HAND_Z_UP, static=True)
-    fr0 = take.frame(0)
-    bg = take.in_box(fr0.xyz) & (np.arange(len(fr0.xyz)) % BACKGROUND_EVERY == 0)
-    if fr0.label is not None:
-        bg &= ~np.isin(fr0.label, OBJECT_LABELS)
-    rec.log("world/belt", rr.Points3D(fr0.xyz[bg], colors=fr0.rgb[bg] if fr0.rgb is not None else None,
-                                      radii=0.002), static=True)
     for i in range(len(take)):
         rec.set_time("frame", sequence=i)
         fr = take.frame(i)
+        if i % BELT_EVERY == 0:
+            rec.log("world/belt", belt_points(take, fr))
         if fr.label is not None:
             obj = np.isin(fr.label, OBJECT_LABELS)
             rec.log("world/object_points", rr.Points3D(fr.xyz[obj], radii=0.0015,
@@ -160,6 +158,19 @@ def log(d: Demo, rec, every: int = 30) -> Iterator[int]:
                 rec.log(f"world/{entity(name)}/forecast", rr.Clear(recursive=False))
         if (i + 1) % every == 0 or i == len(take) - 1:
             yield i
+
+
+def belt_points(take: Take, fr):
+    """The frame's points in the belt box, without the object, thinned to one real point per
+    BELT_VOXEL cell."""
+    import rerun as rr
+    keep = take.in_box(fr.xyz)
+    if fr.label is not None:
+        keep &= ~np.isin(fr.label, OBJECT_LABELS)
+    idx = np.flatnonzero(keep)
+    _, first = np.unique(np.floor(fr.xyz[idx] / BELT_VOXEL).astype(np.int64), axis=0, return_index=True)
+    idx = idx[np.sort(first)]
+    return rr.Points3D(fr.xyz[idx], colors=fr.rgb[idx] if fr.rgb is not None else None, radii=0.004)
 
 
 def entity(name: str) -> str:
