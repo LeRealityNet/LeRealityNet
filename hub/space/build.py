@@ -29,13 +29,14 @@ CAPTURE = "Captured using Movendi iris-medium on a Movendi Reality Engine comput
 # Rerun's web viewer, the rerun-sdk version. Its Wasm is too large for the CDNs, so the page ships it.
 VIEWER = "https://registry.npmjs.org/@rerun-io/web-viewer/-/web-viewer-0.47.0.tgz"
 VIEWER_SHA512 = "t9Ym9kywB21qYlD1pF63veFR96uuyL+sWieFLzVYeGVtXA8HfGi1rocIoYNBack/2M/QrsoQWjo39/PWTL7lgw=="
-TAKES = {   # label -> (subset, take); the first loads with the page, so it is a short one
+TAKES = {   # label -> (subset, take); the first two are on the benchmark's test day
     "Egg, moving belt (23 Sep, test day)": ("sep16-23", "rec-20260923-213509"),
+    "Ball, moving belt (23 Sep, test day)": ("sep16-23", "rec-20260923-164549"),
     "Ball, moving belt (16 Sep)": ("sep16-23", "rec-20260916-184301"),
     "Egg, moving belt (17 Sep)": ("sep16-23", "rec-20260917-000208"),
     "Ball rolled by hand, belt stopped (23 Sep)": ("sep16-23", "rec-20260923-001108"),
-    "Ball, moving belt (23 Sep, test day; long, 140 MB)": ("sep16-23", "rec-20260923-164549"),
 }
+CLIP = 6.0                  # s of each take shown: where the models' forecasts differ most
 HERE = Path(__file__).resolve().parent
 
 
@@ -67,9 +68,9 @@ def viewer(out: Path) -> None:
             (out / "viewer" / name).write_bytes(tf.extractfile(f"package/{name}").read())
 
 
-def table_html(d: demo.Demo) -> str:
-    """demo.table as an HTML table."""
-    rows = [r.strip("|").split("|") for r in demo.table(d).splitlines()]
+def table_html(markdown: str) -> str:
+    """A markdown table (demo.table, demo.clip_table) as an HTML table."""
+    rows = [r.strip("|").split("|") for r in markdown.splitlines()]
     head = "".join(f"<th>{html.escape(c.strip())}</th>" for c in rows[0])
     body = "".join("<tr>" + "".join(f"<td>{html.escape(c.strip())}</td>" for c in r) + "</tr>"
                    for r in rows[2:])
@@ -83,12 +84,16 @@ def build(out: Path) -> list[dict]:
     with tempfile.TemporaryDirectory() as work:
         for label, (subset, name) in TAKES.items():
             d = demo.run(take_dir(subset, name, Path(work)), tuple(demo.MODELS), ckpt)
-            demo.save(d, out / "recordings" / f"{name}.rrd")
-            takes.append({"label": label, "take": name, "rrd": f"recordings/{name}.rrd",
+            frames = demo.clip(d, CLIP)
+            rrd = demo.save(d, out / "recordings" / f"{name}.rrd", frames)
+            tag = hashlib.sha256(rrd.read_bytes()).hexdigest()[:12]      # a new URL when it changes
+            takes.append({"label": label, "take": name, "rrd": f"recordings/{name}.rrd?v={tag}",
                           "about": f"{name}: {len(d.take)} frames at {d.take.fps:.0f} fps, the object "
-                                   f"seen in {int(d.meas['seen'].sum())}.",
-                          "table": table_html(d)})
-            print(f"{name}\n{demo.table(d)}")
+                                   f"seen in {int(d.meas['seen'].sum())}. The clip is frames "
+                                   f"{frames.start} to {frames.stop - 1}, the {CLIP:.0f} s where the "
+                                   f"models' forecasts differ most.",
+                          "clip": table_html(demo.clip_table(d, frames)), "table": table_html(demo.table(d))})
+            print(f"{name}, clip {frames.start}-{frames.stop - 1}\n{demo.clip_table(d, frames)}")
     page = (HERE / "index.html").read_text()
     viewer(out)
     page = page.replace("__TAKES__", json.dumps(takes))
