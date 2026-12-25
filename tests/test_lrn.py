@@ -1377,3 +1377,33 @@ def test_demo_runs_on_a_take_and_writes_a_recording(tmp_path):
     assert out.stat().st_size > 10_000
     with pytest.raises(SystemExit):
         demo.load_models(["no such model"], demo.CHECKPOINTS)
+    frames = demo.clip(d, 0.5)
+    assert len(frames) == round(0.5 * d.take.fps) < len(d.take)
+    assert 0 <= frames.start and frames.stop <= len(d.take)
+    assert demo.clip_table(d, frames).count("\n") == 4
+    assert demo.save(d, tmp_path / "clip.rrd", frames).stat().st_size < out.stat().st_size
+    f = demo.focus(d)
+    assert f.shape == (len(d.take), 3) and np.isfinite(f).all()
+
+
+def test_demo_clip_is_where_the_models_differ_most():
+    """clip picks the window with the largest spread between the models' forecast errors."""
+    from types import SimpleNamespace
+
+    from lrn import demo
+
+    class Take(SimpleNamespace):
+        def __len__(self):
+            return 300
+
+    n, h = 300, 15                                      # 30 fps: the 0.5 s forecast lands 15 frames on
+    x = np.zeros((n, 3))
+    x[:, 0] = np.arange(n) * 0.01
+    good = np.repeat(x[:, None] + [0.5 * 0.3, 0, 0], 30, 1)        # forecasts exactly the measurement
+    bad = good.copy()
+    bad[200:260, -1, 1] += 0.1                          # 10 cm off for 2 s, from frame 200
+    d = SimpleNamespace(take=Take(fps=30.0), meas={"seen": np.ones(n, bool), "learned": x},
+                        forecast={"a": good, "b": bad})
+    assert np.allclose(demo.errors(d)["a"][:n - h], 0, atol=1e-6)
+    frames = demo.clip(d, 2.0)
+    assert len(frames) == 60 and abs(frames.start - 200) <= 1
