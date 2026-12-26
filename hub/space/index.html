@@ -20,6 +20,7 @@
   .key span { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 2px; margin: 0 4px 0 8px;
               vertical-align: -0.05em; }
   label { font-weight: 600; margin-right: 8px; }
+  label.gap { margin-left: 16px; }
   select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px;
            background: var(--bg); color: var(--ink); }
   #viewer { margin: 16px 0 12px; height: 640px; border: 1px solid var(--line); border-radius: 8px;
@@ -44,7 +45,12 @@
   <p>
     <label for="take">Take</label>
     <select id="take"></select>
+    <label for="clip-pick" class="gap">Clip</label>
+    <select id="clip-pick"></select>
   </p>
+  <p class="muted">Each take has two __SECONDS__ s clips: where v3-actions does best against constant
+    velocity, and where it does worst (the window with the largest median difference in their 0.5 s
+    forecast errors, after each track's first second).</p>
   <div id="viewer"></div>
   <p id="about" class="muted"></p>
   <h3>In the clip</h3>
@@ -61,25 +67,28 @@
 <script type="module">
   import { WebViewer } from "./viewer/index.js";
   const TAKES = __TAKES__;
-  const select = document.getElementById("take");
+  const takeSel = document.getElementById("take");
+  const clipSel = document.getElementById("clip-pick");
   const parent = document.getElementById("viewer");
   let viewer = null;
-  TAKES.forEach((t, i) => select.add(new Option(t.label, i)));
+  TAKES.forEach((t, i) => takeSel.add(new Option(t.label, i)));
+  TAKES[0].clips.forEach((c, j) => clipSel.add(new Option(c.label, j)));
 
-  async function show(i) {
-    const t = TAKES[i];
-    document.getElementById("about").textContent = t.about;
-    document.getElementById("clip").innerHTML = t.clip;
+  async function show() {
+    const t = TAKES[takeSel.value], c = t.clips[clipSel.value];
+    document.getElementById("about").textContent = `${t.about} This clip: ${c.frames}.`;
+    document.getElementById("clip").innerHTML = c.table;
     document.getElementById("scores").innerHTML = t.table;
     if (viewer) viewer.stop();
     parent.replaceChildren();
     viewer = new WebViewer();
-    const rrd = new URL(t.rrd, window.location.href).href;
+    const rrd = new URL(c.rrd, window.location.href).href;
     await viewer.start(rrd, parent, { width: "100%", height: "100%", hideWelcomeScreen: true,
-                                      analytics: "off" });
+                                      analytics: "off", checkForUpdatesOnStartup: false });
   }
-  select.addEventListener("change", () => show(select.value));
-  show(0);
+  takeSel.addEventListener("change", show);
+  clipSel.addEventListener("change", show);
+  show();
 </script>
 </body>
 </html>

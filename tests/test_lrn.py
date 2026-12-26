@@ -1407,3 +1407,6 @@ def test_demo_clip_is_where_the_models_differ_most():
     assert np.allclose(demo.errors(d)["a"][:n - h], 0, atol=1e-6)
     frames = demo.clip(d, 2.0)
     assert len(frames) == 60 and abs(frames.start - 200) <= 1
+    assert demo.clip(d, 2.0, versus=("a", "b")).start == frames.start      # where a beats b most
+    worst = demo.clip(d, 2.0, versus=("b", "a"), avoid=frames)            # where b beats a: nowhere
+    assert worst.stop <= frames.start or worst.start >= frames.stop

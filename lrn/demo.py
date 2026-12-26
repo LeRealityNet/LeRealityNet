@@ -7,8 +7,9 @@ Frame by frame (the "frame" timeline) it shows the take's points (the belt near 
 to one point per BELT_VOXEL cell every BELT_EVERY frames; the object in full), the measured object
 (grey), and for each process model its belief, where the loop thinks the object is now, and its
 open-loop forecast of the next 0.5 s, drawn as a path. The view follows the object. --clip keeps
-only the window where the models' forecasts differ most. The table scores each model as lrn.take
-does, with no ground truth: each forecast is compared with the observation that arrives later.
+only the window where the models' forecasts differ most (with --versus A B: where A beats B most).
+The table scores each model as lrn.take does, with no ground truth: each forecast is compared with
+the observation that arrives later.
 
 Checkpoints are passed as a directory laid out like the repository's checkpoints/ (or the Hugging
 Face model repository), so the demo runs from an installed package. Requires the "viz" extra for
@@ -132,28 +133,44 @@ def errors(d: Demo) -> dict[str, np.ndarray]:
     return {name: 1000 * np.linalg.norm(f[:, -1] - later, axis=1) for name, f in d.forecast.items()}
 
 
-def clip(d: Demo, seconds: float = 6.0, settle: float = 1.0) -> range:
-    """The `seconds`-long window where the models' forecasts differ most: the largest median spread
-    (worst minus best model; ties go to the larger mean) of `errors`, among windows where at least
-    60 % of frames have it. A frame counts only once every model has tracked for `settle` seconds,
-    so a track's start-up does not pick the clip."""
+def clip(d: Demo, seconds: float = 6.0, settle: float = 1.0, versus: tuple[str, str] | None = None,
+         avoid: range | None = None) -> range:
+    """A `seconds`-long window of the take, by the models' `errors`.
+
+    versus=None: where the forecasts differ most, the largest spread (worst minus best model).
+    versus=(a, b): where model a beats model b most, the largest (b's error minus a's); swap them for
+    where a loses most. The window has the largest median of that score (ties go to the larger mean)
+    among windows where at least 60 % of frames have it. A frame counts only once every model has
+    tracked for `settle` seconds, so a track's start-up does not pick the clip. Windows overlapping
+    `avoid` are left out while there are others."""
     n, w = len(d.take), round(seconds * d.take.fps)
     if w >= n or len(d.forecast) < 2:
         return range(n)
-    e = np.stack(list(errors(d).values()))
-    spread = e.max(0) - e.min(0)                        # nan where any model has no error
+    e = errors(d)
+    if versus is None:
+        x = np.stack(list(e.values()))
+        score = x.max(0) - x.min(0)                     # nan where any model has no error
+    else:
+        score = e[versus[1]] - e[versus[0]]
     for b in getattr(d, "belief", {}).values():         # frames since each model's track started
         on = np.isfinite(b).all(1)
         age = np.zeros(n)
         for i in range(1, n):
             age[i] = age[i - 1] + 1 if on[i] and on[i - 1] else 0
-        spread[age < settle * d.take.fps] = np.nan
-    best, a = (-1.0, -1.0), 0
-    for s in range(n - w + 1):
-        x = spread[s:s + w]
+        score[age < settle * d.take.fps] = np.nan
+    starts = range(n - w + 1)
+    if avoid is not None:
+        apart = [s for s in starts if s + w <= avoid.start or s >= avoid.stop]
+        starts = apart or starts
+    best, a = None, starts[0]
+    for s in starts:
+        x = score[s:s + w]
         x = x[np.isfinite(x)]
-        if len(x) >= 0.6 * w and (score := (float(np.median(x)), float(x.mean()))) > best:
-            best, a = score, s                          # ties on the median go to the larger mean
+        if len(x) < 0.6 * w:
+            continue
+        v = (float(np.median(x)), float(x.mean()))
+        if best is None or v > best:
+            best, a = v, s
     return range(a, a + w)
 
 
@@ -272,11 +289,13 @@ def main() -> None:
     ap.add_argument("--save", help="write a Rerun recording here")
     ap.add_argument("--clip", type=float, default=0.0,
                     help="record only the window of this many seconds where the models differ most")
+    ap.add_argument("--versus", nargs=2, metavar=("A", "B"),
+                    help="with --clip: the window where model A beats model B most")
     a = ap.parse_args()
     d = run(a.take, a.models, a.checkpoints, a.mode)
     print(f"{d.take.path.name}: {len(d.take)} frames, object seen in {int(d.meas['seen'].sum())}")
     print(table(d))
-    frames = clip(d, a.clip) if a.clip else None
+    frames = clip(d, a.clip, versus=tuple(a.versus) if a.versus else None) if a.clip else None
     if frames is not None:
         print(f"\nclip: frames {frames.start}-{frames.stop - 1}\n{clip_table(d, frames)}")
     if a.save:
