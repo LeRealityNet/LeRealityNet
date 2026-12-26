@@ -36,7 +36,12 @@ TAKES = {   # label -> (subset, take); the first two are on the benchmark's test
     "Egg, moving belt (17 Sep)": ("sep16-23", "rec-20260917-000208"),
     "Ball rolled by hand, belt stopped (23 Sep)": ("sep16-23", "rec-20260923-001108"),
 }
-CLIP = 6.0                  # s of each take shown: where the models' forecasts differ most
+CLIP = 4.0                  # s per clip
+MODEL, BASELINE = "v3-actions", "constant velocity"
+CLIPS = {   # per take, the window where MODEL does best, then worst, against BASELINE
+    "best": (f"Best for {MODEL} against {BASELINE}", (MODEL, BASELINE)),
+    "worst": (f"Worst for {MODEL} against {BASELINE}", (BASELINE, MODEL)),
+}
 HERE = Path(__file__).resolve().parent
 
 
@@ -84,19 +89,22 @@ def build(out: Path) -> list[dict]:
     with tempfile.TemporaryDirectory() as work:
         for label, (subset, name) in TAKES.items():
             d = demo.run(take_dir(subset, name, Path(work)), tuple(demo.MODELS), ckpt)
-            frames = demo.clip(d, CLIP)
-            rrd = demo.save(d, out / "recordings" / f"{name}.rrd", frames)
-            tag = hashlib.sha256(rrd.read_bytes()).hexdigest()[:12]      # a new URL when it changes
-            takes.append({"label": label, "take": name, "rrd": f"recordings/{name}.rrd?v={tag}",
+            clips, first = [], None
+            for key, (title, versus) in CLIPS.items():
+                frames = demo.clip(d, CLIP, versus=versus, avoid=first)
+                first = first or frames
+                rrd = demo.save(d, out / "recordings" / f"{name}-{key}.rrd", frames)
+                tag = hashlib.sha256(rrd.read_bytes()).hexdigest()[:12]      # a new URL when it changes
+                clips.append({"label": title, "rrd": f"recordings/{name}-{key}.rrd?v={tag}",
+                              "frames": f"frames {frames.start} to {frames.stop - 1}",
+                              "table": table_html(demo.clip_table(d, frames))})
+                print(f"{name}, {key}: {frames.start}-{frames.stop - 1}\n{demo.clip_table(d, frames)}")
+            takes.append({"label": label, "take": name, "clips": clips, "table": table_html(demo.table(d)),
                           "about": f"{name}: {len(d.take)} frames at {d.take.fps:.0f} fps, the object "
-                                   f"seen in {int(d.meas['seen'].sum())}. The clip is frames "
-                                   f"{frames.start} to {frames.stop - 1}, the {CLIP:.0f} s where the "
-                                   f"models' forecasts differ most.",
-                          "clip": table_html(demo.clip_table(d, frames)), "table": table_html(demo.table(d))})
-            print(f"{name}, clip {frames.start}-{frames.stop - 1}\n{demo.clip_table(d, frames)}")
+                                   f"seen in {int(d.meas['seen'].sum())}."})
     page = (HERE / "index.html").read_text()
     viewer(out)
-    page = page.replace("__TAKES__", json.dumps(takes))
+    page = page.replace("__TAKES__", json.dumps(takes)).replace("__SECONDS__", f"{CLIP:.0f}")
     page = page.replace("__CAPTURE__", CAPTURE).replace("__DATASET__", DATASET)
     page = page.replace("__MODEL_REPO__", MODEL_REPO)
     (out / "index.html").write_text(page)
